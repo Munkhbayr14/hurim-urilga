@@ -2,14 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Category } from "@/lib/categories";
 import { api, errorText } from "@/lib/client";
 import type { InvitationData } from "@/lib/types";
-import { missingForPublish } from "@/lib/validate";
+import type { missingFields } from "@/lib/validate";
 
 /** Засварын сүүлийн алхам: хаягаа сонгож, дутууг шалгаад төлнө. Төлмөгц урилга түгжигдэнэ. */
-export function Finish({ paid, price, token, siteUrl, data, category, twoPhotos, flush, slug, setSlug }: {
-  /** Төлсөн ч мэдээлэл нь дутуу тул нээгдээгүй */ paid: boolean; price: string; token: string; siteUrl: string; data: InvitationData; category: Category; /** Нүүр нь хоёр зурагтай эсэх */ twoPhotos: boolean;
+export function Finish({ paid, price, token, siteUrl, data, missing, onMissing, twoPhotos, flush, slug, setSlug }: {
+  /** Төлсөн ч мэдээлэл нь дутуу тул нээгдээгүй */ paid: boolean; price: string; token: string; siteUrl: string; data: InvitationData; missing: ReturnType<typeof missingFields>; /** Дутуу талбар руу нь аваачна */ onMissing: (group: string) => void; /** Нүүр нь хоёр зурагтай эсэх */ twoPhotos: boolean;
   flush: () => Promise<boolean>; slug: string; setSlug: (s: string) => void;
 }) {
   const router = useRouter();
@@ -17,7 +16,6 @@ export function Finish({ paid, price, token, siteUrl, data, category, twoPhotos,
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const missing = missingForPublish(data, category);
   const samples = [data.coverPhoto, twoPhotos ? data.secondPhoto : "", data.show.ending ? data.endingPhoto : ""].some((p) => p.startsWith("/samples/"));
 
   async function run(action: () => Promise<string>) {
@@ -64,7 +62,11 @@ export function Finish({ paid, price, token, siteUrl, data, category, twoPhotos,
       {missing.length > 0 && (
         <div className="rounded-xl bg-blush p-4">
           <p className="font-medium">{paid ? "Урилгаа нээхээс өмнө бөглөнө үү:" : "Төлөхөөс өмнө бөглөнө үү:"}</p>
-          <ul className="mt-1 list-disc pl-5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+          <ul className="mt-2 grid gap-2">
+            {missing.map((m) => (
+              <li key={m.label}><button type="button" onClick={() => onMissing(m.group)} className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md bg-paper px-4 py-2 text-left">{m.label}<span className="shrink-0 text-rosy">Бөглөх</span></button></li>
+            ))}
+          </ul>
         </div>
       )}
       {samples && <p className="rounded-xl bg-blush p-4">Жишээ зураг үлдсэн байна. “Нүүр”, “Төгсгөлийн зураг” хэсгээс өөрийн зургаар солиорой.</p>}
@@ -72,7 +74,7 @@ export function Finish({ paid, price, token, siteUrl, data, category, twoPhotos,
 
       <div>
         <p className="mb-4 max-w-[55ch] text-soft">Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа зураг, үг, огноогоо засах боломжгүй.</p>
-        <button type="button" className="btn min-h-[54px]" disabled={busy || missing.length > 0} onClick={finish}>{paid ? "Урилгаа нээж, линкээ авах" : `${price} төлж, линкээ авах`}</button>
+        <button type="button" className="btn min-h-[54px] max-lg:w-full" disabled={busy || missing.length > 0} onClick={finish}>{paid ? "Урилгаа нээж, линкээ авах" : `${price} төлж, линкээ авах`}</button>
         {!paid && <p className="mt-3 text-[15px] text-soft">Нэг удаа төлнө. Төлмөгц урилгын линк, QR код бэлэн болно.</p>}
       </div>
       <p role="alert" className="text-danger empty:hidden">{error}</p>

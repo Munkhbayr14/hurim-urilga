@@ -79,6 +79,9 @@ export function photoPath(v: unknown, invitationId: string): string {
   return own && own[1] === invitationId ? v : "";
 }
 
+/** Эдгээрийг анх нуух боломжгүй байсан: өмнөх урилгад утга нь байхгүй бол харагдсан хэвээр. */
+const ALWAYS_WERE: SectionId[] = ["greeting", "note"];
+
 export function sanitizeInvitation(input: unknown, invitationId: string): InvitationData {
   const d = obj(input);
   const person = (v: unknown) => {
@@ -171,7 +174,7 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
     wreath: text(d.wreath, 200, true),
     endingPhoto: photoPath(d.endingPhoto, invitationId),
     endingText: text(d.endingText, 200, true),
-    show: Object.fromEntries(SECTIONS.map((s) => [s, show[s] === true])) as Record<
+    show: Object.fromEntries(SECTIONS.map((s) => [s, ALWAYS_WERE.includes(s) ? show[s] !== false : show[s] === true])) as Record<
       SectionId,
       boolean
     >,
@@ -192,12 +195,15 @@ export function orderDetails(input: unknown): OrderDetails {
 }
 
 /** Нийтлэхийн өмнө заавал байх мэдээлэл. */
-export function missingForPublish(d: InvitationData, c: Category = CATEGORIES.wedding): string[] {
-  const missing: string[] = [];
-  if (!d.groom.name.trim()) missing.push(c.couple ? `${c.hosts[0]}: нэр` : c.nameLabel);
-  if (c.couple && !d.bride.name.trim()) missing.push(`${c.hosts[1]}: нэр`);
-  if (!d.date) missing.push(c.day);
-  if (!d.time) missing.push("Эхлэх цаг");
-  if (!d.venue.name.trim()) missing.push(c.place);
+export const missingForPublish = (d: InvitationData, c: Category = CATEGORIES.wedding): string[] => missingFields(d, c).map((m) => m.label);
+
+/** Дутуу талбар бүр засварын аль хэсэгт байгааг хамт хэлнэ. */
+export function missingFields(d: InvitationData, c: Category): { group: "cover" | "map"; label: string }[] {
+  const missing: ReturnType<typeof missingFields> = [];
+  if (!d.groom.name.trim()) missing.push({ group: "cover", label: c.couple ? `${c.hosts[0]}: нэр` : c.nameLabel });
+  if (c.couple && !d.bride.name.trim()) missing.push({ group: "cover", label: `${c.hosts[1]}: нэр` });
+  if (!d.date) missing.push({ group: "cover", label: c.day });
+  if (!d.time) missing.push({ group: "cover", label: "Эхлэх цаг" });
+  if (!d.venue.name.trim()) missing.push({ group: "map", label: c.place });
   return missing;
 }

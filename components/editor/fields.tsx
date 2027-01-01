@@ -1,23 +1,46 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { Icon } from "@/components/invitation/ornaments";
 import { errorText } from "@/lib/client";
 import { uploadPhoto } from "./upload";
 
-/** id нь урилга дээр дарахад энэ хэсгийг олоход хэрэглэгдэнэ. keep бол унтраалттай үед ч талбарууд харагдана. */
-export function Group({ id, title, on, onToggle, keep = false, children }: { id: string; title: string; on?: boolean; onToggle?: (on: boolean) => void; keep?: boolean; children?: ReactNode }) {
+/** Хэсгүүд урилга дээр гарах дарааллаараа нэг жагсаалтад байрлаж, нэг нэгээрээ нээгдэнэ. */
+export const Fold = createContext<{ open: string; setOpen: (id: string) => void; /** Дараагийн хэсэг рүү */ next: (id: string) => void; /** Урилга дээр тэр хэсгийг харуулна */ follow: (id: string) => void }>({ open: "", setOpen: () => {}, next: () => {}, follow: () => {} });
+
+/**
+ * Жагсаалтын нэг мөр: дугаар, нэр, одоогийн байдал, хажууд нь “Харуулах” чагт.
+ * id нь урилга дээр дарахад энэ хэсгийг олоход хэрэглэгдэнэ. keep бол нуусан үед ч талбарууд харагдана.
+ */
+export function Group({ id, title, on, onToggle, keep = false, info, warn = false, last = false, children }: {
+  id: string; title: string; on?: boolean; onToggle?: (on: boolean) => void; keep?: boolean; info?: string; /** info нь дутууг хэлж байгаа */ warn?: boolean; last?: boolean; children?: ReactNode;
+}) {
+  const fold = useContext(Fold);
+  const open = fold.open === id;
   return (
-    <section id={`field-${id}`} tabIndex={-1} className="scroll-mt-2 border-t border-line py-7 outline-none data-[found]:animate-[found_2.4s_ease]">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-medium">{title}</h2>
+    <section id={`field-${id}`} data-group={id} tabIndex={-1} className="border-b border-line outline-none [counter-increment:part] data-[found]:animate-[found_2.4s_ease]">
+      <div className="flex items-stretch gap-3">
+        <h2 className="min-w-0 flex-1 font-medium">
+          <button type="button" aria-expanded={open} aria-controls={`body-${id}`} onClick={() => fold.setOpen(open ? "" : id)} className="flex min-h-[68px] w-full cursor-pointer items-center gap-3 py-2.5 text-left before:w-5 before:shrink-0 before:font-sans before:text-[13px] before:text-soft before:content-[counter(part)]">
+            <span className="min-w-0 flex-1">
+              <span className={`block text-[17px] leading-snug ${on === false ? "text-soft" : ""}`}>{title}</span>
+              {info && <span className={`block truncate font-sans text-[14px] leading-snug ${warn ? "text-rosy" : "text-soft"}`}>{info}</span>}
+            </span>
+            <span className={`shrink-0 text-soft transition-[rotate] duration-300 ${open ? "rotate-180" : ""}`}><Icon name="down" size={17} /></span>
+          </button>
+        </h2>
         {onToggle && (
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px]">
-            <input type="checkbox" className="size-5 accent-dark" checked={on} onChange={(e) => onToggle(e.target.checked)} />
+          <label className="flex w-[68px] shrink-0 cursor-pointer flex-col items-center justify-center gap-1 border-l border-line text-[12.5px] leading-none text-soft">
+            <input type="checkbox" className="size-5 accent-dark" checked={on} onChange={(e) => { onToggle(e.target.checked); if (e.target.checked) fold.follow(id); }} />
             Харуулах<span className="sr-only">: {title}</span>
           </label>
         )}
       </div>
-      {(on !== false || keep) && children && <div className="mt-4 grid gap-4">{children}</div>}
+      <div id={`body-${id}`} hidden={!open} className="pt-2 pb-7">
+        {on === false && <p className="mb-4 rounded-md bg-milk px-4 py-3 text-[14.5px] text-soft">Энэ хэсгийг нуусан тул урилга дээр харагдахгүй.</p>}
+        {(on !== false || keep) && <div className="grid gap-4">{children}</div>}
+        {!last && <button type="button" className="btn btn-quiet mt-6 w-full" onClick={() => fold.next(id)}>Дараагийн хэсэг</button>}
+      </div>
     </section>
   );
 }
@@ -29,7 +52,7 @@ export function Choice<T extends string>({ label, value, options, onPick, draw }
       <legend className="text-[15px] font-medium">{label}</legend>
       <div className={`mt-2 ${draw ? "grid grid-cols-3 gap-2 sm:grid-cols-5" : "flex flex-wrap gap-2"}`}>
         {(Object.keys(options) as T[]).map((id) => (
-          <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)} className="min-h-11 cursor-pointer rounded-md border border-line bg-paper px-3 py-2 text-[14px] leading-snug hover:bg-milk aria-pressed:border-dark aria-pressed:bg-blush">
+          <button key={id} type="button" aria-pressed={value === id} onClick={() => onPick(id)} className={`min-h-11 cursor-pointer rounded-md border border-line bg-paper py-2 text-[14px] leading-snug hover:bg-milk aria-pressed:border-dark aria-pressed:bg-blush ${draw ? "px-1" : "px-3"}`}>
             {draw?.(id)}{options[id]}
           </button>
         ))}

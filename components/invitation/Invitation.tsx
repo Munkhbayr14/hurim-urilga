@@ -7,9 +7,10 @@ import { fontVars } from "@/lib/fonts";
 import type { Drawing } from "@/lib/handwriting";
 import { insideOf, type FamilyId } from "@/lib/inside";
 import { introStyleOf } from "@/lib/intro";
+import { blankSections, sectionTitles } from "@/lib/sections";
 import { TEMPLATES, type Layout, type TemplateId } from "@/lib/templates";
 import { TONES } from "@/lib/tones";
-import type { Account, BlockId, InvitationData, Wish } from "@/lib/types";
+import type { Account, BlockId, InvitationData, SectionId, Wish } from "@/lib/types";
 import { Cover } from "./covers";
 import { Falling } from "./Falling";
 import { PhotoScript } from "./Handwriting";
@@ -135,6 +136,15 @@ export function Invitation({
     const label = a.label.trim() || "Данс";
     accounts.set(label, [...(accounts.get(label) ?? []), a]);
   }
+  const blank = blankSections(d, c.couple);
+  const has = (id: SectionId) => d.show[id] && !blank.has(id);
+  /** Засварын үед бөглөөгүй хэсэг ч байрандаа гарна. Дарахад талбар нь нээгдэнэ. */
+  const empty = (id: SectionId) => editing && d.show[id] && blank.has(id) && (
+    <section data-block={id === "contacts" ? "parents" : id} className={`${s.section} ${s.empty}`}>
+      <h2>{sectionTitles(c)[id]}</h2>
+      <p>Бөглөөгүй тул зочдод харагдахгүй</p>
+    </section>
+  );
   const parents = d.show.parents;
   const party = d.reception;
   const partyWhen = [party.date && longDate(party.date), party.time].filter(Boolean).join(", ");
@@ -151,7 +161,8 @@ export function Invitation({
         {!still && opening && <Opening drawing={opening} stay={TEMPLATES[templateId].layout === "ribbon" ? null : FULL.includes(TEMPLATES[templateId].layout)} />}
       </div>
 
-      {(d.greetingTitle || d.greeting || d.greetingPhoto) && (
+      {empty("greeting")}
+      {has("greeting") && (
         <section data-block="greeting" className={`${s.greeting} ${s.w0}`}>
           <div data-reveal="" data-fx="draw"><Mark id={look.mark} className={s.mark} /></div>
           {d.greetingTitle && <h2 data-reveal="">{d.greetingTitle}</h2>}
@@ -166,9 +177,11 @@ export function Invitation({
         </section>
       )}
 
-      {d.show.highlight && d.date && <BigDate date={d.date} />}
+      {empty("highlight")}
+      {has("highlight") && <BigDate date={d.date} />}
 
-      {d.show.calendar && day && (
+      {empty("calendar")}
+      {has("calendar") && day && (
         <Section block="calendar" tint="w1">
           <Heading title={c.words.dayLead} lead={`${longDate(d.date)}${d.time ? ` | ${d.time}` : ""}`} />
           <div className={s.calendar} aria-hidden="true" data-reveal="" data-fx="days">
@@ -182,6 +195,7 @@ export function Invitation({
         </Section>
       )}
 
+      {!parents && empty("contacts")}
       {(parents || contacts.length > 0) && (
         <Section block="parents" tint="w8">
           {parents && <Family look={look.family} people={hosts.map(({ id, role, child }) => ({ id, role, name: d[id].name.trim() || role, latin: d[id].latin.trim(), ...eldersOf(d[id], child) }))} />}
@@ -206,7 +220,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.about && profiles.length > 0 && (
+      {empty("about")}
+      {has("about") && (
         <Section block="about" tint="w20">
           <Heading title={c.words.about[0]} note={c.words.about[1]} />
           <div className={s.gap}>
@@ -221,7 +236,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.timeline && moments.length > 0 && (
+      {empty("timeline")}
+      {has("timeline") && (
         <section data-block="timeline" className={s.section} style={{ background: "#fafafa" }}>
           <Heading title={c.words.timeline[0]} note={c.words.timeline[1]} />
           <ol className={s.timeline}>
@@ -239,14 +255,16 @@ export function Invitation({
         </section>
       )}
 
-      {d.show.gallery && d.gallery.length > 0 && (
+      {empty("gallery")}
+      {has("gallery") && (
         <section data-block="gallery" className={`${s.section} ${s.w0}`} style={{ paddingInline: 0 }}>
           <Heading title="Зургийн цомог" note="Зураг дээр дарж томруулж үзээрэй" />
           <div className={s.gap}><Gallery key={look.gallery} photos={d.gallery} look={look.gallery} /></div>
         </section>
       )}
 
-      {d.show.map && d.venue.name && (
+      {empty("map")}
+      {has("map") && (
         <section data-block="map" className={s.w8} style={{ paddingTop: 80, textAlign: "center" }}>
           <div style={{ padding: "0 32px" }}>
             <Heading title="Байршил" />
@@ -277,7 +295,8 @@ export function Invitation({
         </section>
       )}
 
-      {d.show.gifts && accounts.size > 0 && (
+      {empty("gifts")}
+      {has("gifts") && (
         <Section block="gifts" tint="w1">
           <div data-reveal="">
             <svg width="60" height="1" aria-hidden="true" style={{ display: "block", margin: "8px auto 56px" }}><path d="M0 .5h60" stroke="#111" /></svg>
@@ -310,7 +329,8 @@ export function Invitation({
         </Section>
       )}
 
-      {(d.note.trim() || d.notePhoto) && (
+      {empty("note")}
+      {has("note") && (
         <Section block="note" tint="w57">
           <Heading title="Мэдээлэл" />
           <div className={s.card} data-reveal="" data-fx="card">
@@ -321,7 +341,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.program && program.length > 0 && (
+      {empty("program")}
+      {has("program") && (
         <Section block="program" tint="w0">
           <Heading title="Хөтөлбөр" note={c.words.program} />
           <ul className={s.schedule} data-reveal="" data-fx="steps">
@@ -330,7 +351,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.letter && d.letter.trim() && (
+      {empty("letter")}
+      {has("letter") && (
         <section data-block="letter" className={s.letterWrap}>
           <div className={s.paper} data-reveal="" data-fx="write">
             <div><div><p className={s.handwriting}>{d.letter.split("\n").map((line, i) => <span key={i} style={{ "--i": i } as CSSProperties}>{line || "\u00a0"}</span>)}</p></div></div>
@@ -351,7 +373,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.reception && (partyWhen || party.venue.trim()) && (
+      {empty("reception")}
+      {has("reception") && (
         <Section block="reception" tint="w0">
           <Heading title="Хүлээн авалт" />
           <div className={s.party} data-reveal="">
@@ -369,7 +392,8 @@ export function Invitation({
         </Section>
       )}
 
-      {d.show.links && links.length > 0 && (
+      {empty("links")}
+      {has("links") && (
         <div data-block="links">
           {links.map((x, i) => (
             <section key={i} className={`${s.extra} ${i % 2 ? s.dark : ""}`}>
@@ -382,7 +406,8 @@ export function Invitation({
         </div>
       )}
 
-      {d.show.wreath && d.date && (
+      {empty("wreath")}
+      {has("wreath") && (
         <section data-block="wreath" className={s.count}>
           <div className={s.wreath} data-reveal="" data-fx="draw"><Wreath /><p><DaysLeft date={d.date} /></p></div>
           {d.wreath.trim() && <p className={s.pre} data-reveal="">{d.wreath}</p>}
@@ -390,7 +415,8 @@ export function Invitation({
         </section>
       )}
 
-      {d.show.ending && (d.endingPhoto || d.endingText.trim()) && (
+      {empty("ending")}
+      {has("ending") && (
         <section data-block="ending" className={s.ending}>
           {d.endingPhoto && <img src={d.endingPhoto} alt="" loading="lazy" />}
           {d.endingText.trim() && <p className={s.pre} data-reveal="">{d.endingText}</p>}

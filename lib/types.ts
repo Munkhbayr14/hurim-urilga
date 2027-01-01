@@ -21,7 +21,9 @@ type Reception = { date: string; time: string; venue: string; address: string; t
 type ExtraLink = { title: string; text: string; label: string; url: string };
 type Direction = { title: string; text: string };
 
+/** Урилга дээр гарах дарааллаараа. */
 export const SECTIONS = [
+  "greeting",
   "highlight",
   "calendar",
   "parents",
@@ -32,6 +34,7 @@ export const SECTIONS = [
   "map",
   "gifts",
   "wishes",
+  "note",
   "program",
   "letter",
   "rsvp",
@@ -42,7 +45,7 @@ export const SECTIONS = [
 ] as const;
 export type SectionId = (typeof SECTIONS)[number];
 /** Урилга дээрх data-block. contacts нь parents хэсэгт хамт байрлана. */
-export type BlockId = Exclude<SectionId, "contacts"> | "cover" | "greeting" | "note" | "share";
+export type BlockId = Exclude<SectionId, "contacts"> | "cover" | "share";
 
 export const EFFECTS = { none: "Байхгүй", petals: "Дэлбээ", snow: "Цас" } as const;
 export type Effect = keyof typeof EFFECTS;

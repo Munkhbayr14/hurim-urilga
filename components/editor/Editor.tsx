@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from "react";
 import { FontPicker } from "@/components/FontPicker";
 import { Cover } from "@/components/invitation/covers";
 import { Invitation } from "@/components/invitation/Invitation";
 import { Mark } from "@/components/invitation/marks";
+import { Icon, type IconName } from "@/components/invitation/ornaments";
 import { CATEGORIES, hostNames } from "@/lib/categories";
 import { api, ApiError } from "@/lib/client";
 import { formatMnt, MAX_GALLERY, PRICE_MNT, SITE_NAME } from "@/lib/config";
@@ -15,13 +16,15 @@ import { addRecent } from "@/lib/recent";
 import { followIntro, introPhrase, introStyleOf, INTROS, type IntroStyle } from "@/lib/intro";
 import { GREETINGS } from "@/lib/sample";
 import { photoCount, TEMPLATES, templatesOf, type TemplateId } from "@/lib/templates";
+import { dotDate } from "@/lib/date";
 import { toLatin } from "@/lib/latin";
+import { blankSections, sectionTitles } from "@/lib/sections";
 import { TONE_IDS, TONES } from "@/lib/tones";
 import { EFFECTS, MUSIC, type Effect, type BlockId, type InvitationData, type MusicId, type Person, type SectionId } from "@/lib/types";
-import { Area, Choice, Group, PhotoPicker, PhotoSlot, Rows, Select, Text } from "./fields";
+import { Area, Choice, Fold, Group, PhotoPicker, PhotoSlot, Rows, Select, Text } from "./fields";
 import { Finish } from "./Finish";
 import { removePhoto } from "./upload";
-import { safeLink, safeMapUrl } from "@/lib/validate";
+import { missingFields, safeLink, safeMapUrl } from "@/lib/validate";
 
 const INTRO_NAMES = Object.fromEntries(Object.entries(INTROS).map(([id, x]) => [id, x.name])) as Record<IntroStyle, string>;
 
@@ -29,7 +32,6 @@ type Doc = { templateId: TemplateId; data: InvitationData };
 /** Серверээс ирэх бүрэн байдал (app/api/invitations/[token]) */
 type Loaded = Doc & { slug: string; published: boolean; paid: boolean; version: number };
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict" | "locked";
-type Tab = "content" | "template" | "finish";
 
 const SAVE_TEXT: Record<SaveState, string> = {
   saved: "Хадгалсан",
@@ -40,14 +42,47 @@ const SAVE_TEXT: Record<SaveState, string> = {
   locked: "Төлсөн урилгыг засах боломжгүй",
 };
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "content", label: "Агуулга" },
-  { id: "template", label: "Загвар" },
-  { id: "finish", label: "Хаяг, төлбөр" },
+/** Утсан дээр эрхий хуруунд ойр, доод талын цэс */
+const PHONE_MENU: { id: "edit" | "view" | "finish"; icon: IconName; label: string }[] = [
+  { id: "edit", icon: "pen", label: "Засах" },
+  { id: "view", icon: "phoneFrame", label: "Харах" },
+  { id: "finish", icon: "check", label: "Төлөх" },
 ];
 
-/** Урилгын хэсэг дээр дарахад нээгдэх талбар. Бусад нь өөрийнхөө нэрээр. */
-const FIELD_OF: Partial<Record<BlockId, string>> = { highlight: "calendar", share: "names" };
+/** Талбарын урилга дээрх байр. Бусад нь өөрийнхөө нэрээр. */
+const BLOCK_OF: Record<string, BlockId> = { design: "cover", intro: "cover", music: "cover", contacts: "parents" };
+
+/** Шинэ байдал зурагдсаны дараа */
+const settle = (then: () => void) => requestAnimationFrame(() => requestAnimationFrame(then));
+const isPhone = () => !window.matchMedia("(min-width: 1024px)").matches;
+const glide = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+/** Утасны гар нээгдэхэд үлдсэн зайд нь багтааж, урилга, бичиж буй талбар хоёуланг харагдуулна. */
+function useKeyboardRoom() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    const el = root.current;
+    if (!view || !el) return;
+    const fit = () => {
+      // Томруулж харах үед хөндөхгүй.
+      const typing = isPhone() && view.scale < 1.05 && document.documentElement.clientHeight - view.height > 140;
+      const began = typing && el.dataset.typing === undefined;
+      if (typing) el.dataset.typing = "";
+      else delete el.dataset.typing;
+      el.style.height = typing ? `${view.height}px` : "";
+      el.style.translate = typing ? `0 ${view.offsetTop}px` : "";
+      if (began) document.activeElement?.scrollIntoView({ block: "center" });
+    };
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+    };
+  }, []);
+  return root;
+}
 
 /** Урилгад орсон, хэрэглэгчийн өөрийн зургууд */
 const photosOf = (d: Doc): string[] => JSON.stringify(d.data).match(/\/photos\/[a-z0-9]+\/[a-z0-9]+\.jpg/g) ?? [];
@@ -123,8 +158,9 @@ export function Editor({ token, code, siteUrl, initial }: {
   token: string; code: string; siteUrl: string; initial: Loaded;
 }) {
   const { doc, state, change, flush, adopt } = useAutosave(token, { templateId: initial.templateId, data: initial.data }, initial.version);
-  const [tab, setTab] = useState<Tab>("content");
   const [showPreview, setShowPreview] = useState(false);
+  /** Нээлттэй байгаа хэсэг */
+  const [open, setOpen] = useState("");
   const [slug, setSlug] = useState(initial.slug);
   const [paid, setPaid] = useState(initial.paid);
   /** Мөрүүдийн байрыг шинэ мэдээлэлтэй хамт эхнээс нь зурна. */
@@ -133,6 +169,7 @@ export function Editor({ token, code, siteUrl, initial }: {
   const [take, setTake] = useState(0);
   const [opening, setOpening] = useState<Drawing | null>(null);
   const preview = useRef<HTMLDivElement>(null);
+  const root = useKeyboardRoom();
   // Линкээ хадгалаагүй хүн “Миний урилга” хуудаснаас ноорогтоо буцаж орно.
   useEffect(() => addRecent({ token, code }), [token, code]);
   const onLoaded = useEffectEvent((now: Loaded) => {
@@ -167,24 +204,63 @@ export function Editor({ token, code, siteUrl, initial }: {
   };
 
   const look = insideOf(template.inside, d.inside);
+  /** Утсан дээр урилга дээд талдаа жижгээр харагдаж байгаа үе */
+  const mini = !showPreview;
+
+  const missing = missingFields(d, c);
+  const lacks = (group: (typeof missing)[number]["group"]) => missing.some((m) => m.group === group);
+
+  /** Урилгыг засаж буй хэсэг рүү нь гүйлгэнэ. */
+  function follow(id: string) {
+    const box = preview.current;
+    const el = box?.querySelector(id === "names" ? '[data-block="cover"] [data-line="0"]' : `[data-block="${BLOCK_OF[id] ?? id}"]`);
+    if (!box || !el) return;
+    // Нэр бичихэд нүүрний нэрс дундуур нь, бусад хэсэг дээд ирмэгээсээ харагдана.
+    const bar = id === "names" ? box.clientHeight * 0.3 : isPhone() ? 0 : 56;
+    box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - bar, behavior: glide() });
+  }
+
+  /** Томруулж, жижигрүүлэхэд урилгын үзэж байсан хэсэг хэвээр үлдэнэ. */
+  function goPhone(to: (typeof PHONE_MENU)[number]["id"]) {
+    if (to === "finish") return reveal("finish");
+    const box = preview.current;
+    const at = box?.clientHeight ? box.scrollTop / box.scrollHeight : 0;
+    setShowPreview(to === "view");
+    if (open === "finish") setOpen("");
+    settle(() => { if (box) box.scrollTop = at * box.scrollHeight; });
+  }
+
+  /** Хэсгийг нээж, жагсаалтын дээд талд аваачна. */
+  function reveal(id: string, mark = false) {
+    setShowPreview(false);
+    setOpen(id);
+    settle(() => {
+      const field = document.getElementById(`field-${id}`);
+      if (!field) return;
+      field.scrollIntoView({ block: "start", behavior: glide() });
+      field.focus({ preventScroll: true });
+      follow(id);
+      if (!mark) return;
+      field.dataset.found = "";
+      setTimeout(() => delete field.dataset.found, 2400);
+    });
+  }
+  const fold = {
+    open,
+    follow: (id: string) => settle(() => follow(id)),
+    setOpen: (id: string) => (id ? reveal(id) : setOpen("")),
+    next: (id: string) => {
+      const all = [...document.querySelectorAll<HTMLElement>("[data-group]")].map((x) => x.dataset.group!);
+      reveal(all[all.indexOf(id) + 1]);
+    },
+  };
 
   function editBlock(e: MouseEvent) {
     const target = e.target as Element;
     const block = target.closest<HTMLElement>("[data-block]")?.dataset.block as BlockId | undefined;
     // Урилгын өөрийн товч, цомог, цонх хэвийн ажиллана.
     if (!block || target.closest("button, a, summary, dialog, input, textarea")) return;
-    const id = block === "parents" && !c.elders ? "contacts" : (FIELD_OF[block] ?? block);
-    setTab("content");
-    setShowPreview(false);
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const field = document.getElementById(`field-${id}`);
-      if (!field) return;
-      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      field.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
-      field.focus({ preventScroll: true });
-      field.dataset.found = "";
-      setTimeout(() => delete field.dataset.found, 2400);
-    }));
+    reveal(block === "parents" && !c.elders ? "contacts" : block, true);
   }
 
   const set = (patch: Partial<InvitationData>) => change((x) => ({ ...x, data: { ...x.data, ...patch } }));
@@ -197,9 +273,14 @@ export function Editor({ token, code, siteUrl, initial }: {
     set({ inside: { ...d.inside, [key]: value === template.inside[key] ? "" : value } });
   const setReception = (patch: Partial<InvitationData["reception"]>) =>
     change((x) => ({ ...x, data: { ...x.data, reception: { ...x.data.reception, ...patch } } }));
-  const toggle = (id: SectionId) => ({
+  const titles = sectionTitles(c);
+  const blank = blankSections(d, c.couple);
+  /** Жагсаалтын мөр: нэр, чагт, одоогийн байдал. */
+  const part = (id: SectionId) => ({
+    title: titles[id],
     on: d.show[id],
     onToggle: (on: boolean) => change((x) => ({ ...x, data: { ...x.data, show: { ...x.data.show, [id]: on } } })),
+    info: !d.show[id] ? "Нуусан" : blank.has(id) ? "Бөглөөгүй тул харагдахгүй" : id === "gallery" ? `${d.gallery.length} зураг` : "Урилга дээр харагдана",
   });
   /** Мөрүүд зураг хуулагдаж дуусахад ч хамгийн сүүлийн байдал дээрээ өөрчлөгдөнө. */
   const setRows = <K extends "program" | "contacts" | "accounts" | "directions" | "timeline" | "links">(key: K) =>
@@ -215,6 +296,13 @@ export function Editor({ token, code, siteUrl, initial }: {
     </fieldset>
   );
   const fontPicker = <div className="@container"><FontPicker value={d.font} names={hostNames(c, d)} onPick={(font) => set({ font })} /></div>;
+  /** Огноо нүүр, онцлох огноо, хуанли гуравт гардаг тул аль алинаас нь засна. */
+  const dateFields = (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Text label={c.day} type="date" hint={d.date ? "" : "Дараад өдрөө сонгоорой."} value={d.date} onChange={(date) => set({ date })} />
+        <Text label="Эхлэх цаг" type="time" hint={d.time ? "" : "Дараад цагаа сонгоорой."} value={d.time} onChange={(time) => set({ time })} />
+      </div>
+  );
   const moveGallery = (i: number, step: number) => {
     const next = [...d.gallery];
     const [item] = next.splice(i, 1);
@@ -223,54 +311,46 @@ export function Editor({ token, code, siteUrl, initial }: {
   };
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-paper">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line px-5 py-2">
+    <div ref={root} className="group/edit flex h-dvh flex-col overflow-hidden bg-paper">
+      <header className="flex min-h-[52px] group-data-[typing]/edit:hidden flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-1 lg:gap-x-6 lg:py-2">
         <Link href="/" className="logo text-xl">{SITE_NAME}</Link>
         <div className="flex items-center gap-4">
           <p role="status" className={state === "error" || state === "conflict" || state === "locked" ? "text-danger" : "text-soft"}>{SAVE_TEXT[state]}</p>
           {state === "error" && <button type="button" className="btn btn-quiet min-h-11 px-4 py-1" onClick={() => void flush()}>Дахин хадгалах</button>}
           {state === "conflict" && <button type="button" className="btn btn-quiet min-h-11 px-4 py-1" onClick={() => window.location.reload()}>Сүүлийнхийг нээх</button>}
           {state === "locked" && <a href={`/my/${token}`} className="btn btn-quiet min-h-11 px-4 py-1">Урилгаа нээх</a>}
-          <button type="button" className="btn btn-quiet min-h-11 px-4 py-1 lg:hidden" onClick={() => setShowPreview((v) => !v)}>{showPreview ? "Засах" : "Харах"}</button>
-          <button type="button" className="btn min-h-11 px-4 py-1" onClick={() => { setTab("finish"); setShowPreview(false); }}>{paid ? "Урилгаа нээх" : "Төлөх"}</button>
+          <button type="button" className="btn min-h-11 px-4 py-1 max-lg:hidden" onClick={() => reveal("finish")}>{paid ? "Урилгаа нээх" : "Төлөх"}</button>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(430px,42%)]">
-        <div className={`${showPreview ? "hidden lg:flex" : "flex"} min-h-0 flex-col`}>
-          <nav aria-label="Засварын хэсгүүд" className="flex border-b border-line px-2 sm:px-3">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                aria-current={tab === t.id ? "page" : undefined}
-                onClick={() => setTab(t.id)}
-                className="min-h-12 border-b-2 border-transparent px-3 text-soft aria-[current]:border-dark aria-[current]:font-medium aria-[current]:text-ink sm:px-4"
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(430px,42%)]">
+        <div className={`${showPreview ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col`}>
           <div key={epoch} className="relative min-h-0 flex-1 overflow-y-auto px-5 lg:px-8">
-            <div className="mx-auto max-w-[640px] pb-16">
-              {tab === "content" && (
-                <>
-                  <section id="field-names" tabIndex={-1} className="grid gap-x-6 pt-7 pb-7 outline-none data-[found]:animate-[found_2.4s_ease] sm:grid-cols-2">
-                    {hosts.map(([who, title]) => (
-                      <fieldset key={who} className="grid min-w-0 content-start gap-4 pb-6 sm:pb-0">
-                        <legend className="pb-3 text-lg font-medium">{title}</legend>
-                        <Text label={c.nameLabel} max={40} value={d[who].name} onChange={(name) => setPerson(who, { name })} />
-                        <Text label="Латин нэр (заавал биш)" max={40} value={d[who].latin} placeholder={toLatin(d[who].name)} onChange={(latin) => setPerson(who, { latin })} />
-                      </fieldset>
-                    ))}
-                  </section>
-                  <Group id="look" title="Өнгө, фонт, хөдөлгөөн, хөгжим">
+            <div className="mx-auto max-w-[640px] pb-16 [counter-reset:part]">
+                <Fold value={fold}>
+                  <Group id="design" title="Загвар, өнгө, фонт" info={[template.name, TONES[d.tone || template.tone].name].join(", ")}>
                     {colorPicker}
                     {fontPicker}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Select label="Дэлгэц дээгүүрх хөдөлгөөн" value={d.effect} options={EFFECTS} onChange={(effect) => set({ effect: effect as Effect })} />
-                      <Select label="Хөгжим" value={d.music} options={{ "": "Байхгүй", ...MUSIC }} onChange={(music) => set({ music: music as MusicId | "" })} />
-                    </div>
+                    <h3 className="mt-3 text-[15px]">Загвар солих<span className="ml-2 font-normal text-soft">Бичсэн мэдээлэл хэвээр үлдэнэ.</span></h3>
+                    {open === "design" && (
+                    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                      {templatesOf(c.id).map((t) => (
+                        <li key={t.id}>
+                          <button type="button" aria-pressed={t.id === doc.templateId} onClick={() => change((x) => {
+                            const data = followIntro([x.templateId, x.data.introStyle], [t.id, x.data.introStyle], x.data);
+                            return { templateId: t.id, data: data.coverLine === TEMPLATES[x.templateId].line ? { ...data, coverLine: t.line } : data };
+                          })} className="group w-full text-left">
+                            <span className="block aspect-[9/17] overflow-hidden rounded-lg border border-line group-aria-pressed:outline-3 group-aria-pressed:outline-offset-3 group-aria-pressed:outline-dark" aria-hidden="true">
+                              <Cover templateId={t.id} data={d} />
+                            </span>
+                            <span className="mt-3 block font-medium">{t.name}{t.id === doc.templateId && " (сонгосон)"}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    )}
+                  </Group>
+                  <Group id="intro" title="Нээлтийн гар бичмэл" keep on={!!d.intro.trim()} onToggle={(on) => set({ intro: on ? introPhrase(doc.templateId, d.introStyle) : "" })} info={d.intro.trim().replace(/\s+/g, " ") || "Нуусан"}>
                     <div className="grid gap-6 sm:grid-cols-2">
                       <Choice label="Нээлтийн гар бичмэл" value={introStyle} options={INTRO_NAMES} onPick={pickIntro} />
                       <div>
@@ -283,16 +363,30 @@ export function Editor({ token, code, siteUrl, initial }: {
                       </div>
                     </div>
                   </Group>
-                  <Group id="cover" title="Нүүр">
+                  <Group id="music" title="Хөгжим" on={!!d.music} onToggle={(on) => set({ music: on ? "clair-de-lune" : "" })} info={d.music ? MUSIC[d.music] : "Хөгжимгүй"}>
+                    <Select label="Хөгжим" value={d.music} options={{ "": "Байхгүй", ...MUSIC }} onChange={(music) => set({ music: music as MusicId | "" })} />
+                  </Group>
+                  <Group id="cover" title="Нүүр: нэр, огноо, зураг" warn={lacks("cover")} info={lacks("cover") ? `Дутуу: ${missing.filter((m) => m.group === "cover").map((m) => m.label).join(", ")}` : [hostNames(c, d).join(", "), dotDate(d.date), d.time].join(" · ")}>
+                    <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2" onFocus={() => follow("names")}>
+                    {hosts.map(([who, title]) => (
+                      <fieldset key={who} className="grid min-w-0 content-start gap-4">
+                        <legend className="pb-3 text-lg font-medium">{title}</legend>
+                        <Text label={c.nameLabel} max={40} value={d[who].name} onChange={(name) => setPerson(who, { name })} />
+                        <Text label="Латин нэр (заавал биш)" max={40} value={d[who].latin} placeholder={toLatin(d[who].name)} onChange={(latin) => setPerson(who, { latin })} />
+                      </fieldset>
+                    ))}
+                    </div>
+                    {dateFields}
                     <div className="grid gap-6 sm:grid-cols-2">
                       <PhotoSlot token={token} label="Нүүр зураг" value={d.coverPhoto} onChange={(coverPhoto) => set({ coverPhoto })} />
                       {photoCount(template) === 2 && <PhotoSlot token={token} label="Нүүрний хоёр дахь зураг" value={d.secondPhoto} onChange={(secondPhoto) => set({ secondPhoto })} />}
                       <Area label="Нүүрний бичиг" max={60} rows={2} value={d.coverLine} onChange={(coverLine) => set({ coverLine })} />
                     </div>
                     {photoCount(template) === 0 && <p className="text-sm text-soft">Энэ загварын нүүрэнд зураг ордоггүй. Сонгосон зураг тань линк илгээхэд харагдана.</p>}
+                    <Select label="Дэлгэц дээгүүрх хөдөлгөөн" value={d.effect} options={EFFECTS} onChange={(effect) => set({ effect: effect as Effect })} />
                   </Group>
-                  <Group id="greeting" title="Урилгын үг">
-                    <Choice label="Дээд талын чимэг" value={look.mark} options={MARKS} onPick={(v) => setLook("mark", v)} draw={(id) => <Mark id={id} className="mx-auto mb-1 block h-10 w-auto text-dark" />} />
+                  <Group id="greeting" {...part("greeting")}>
+                    <Choice label="Дээд талын чимэг" value={look.mark} options={MARKS} onPick={(v) => setLook("mark", v)} draw={(id) => <Mark id={id} className="mx-auto mb-1 block h-10 w-auto max-w-full text-dark" />} />
                     <div>
                       <p className="text-[15px] font-medium">Бэлэн үгсээс сонгох</p>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -306,19 +400,16 @@ export function Editor({ token, code, siteUrl, initial }: {
                     <PhotoSlot token={token} label="Үгийн доорх зураг" value={d.greetingPhoto} onChange={(greetingPhoto) => set({ greetingPhoto })} />
                     <Area label="Зурган дээр гараар бичигдэх үг" max={40} rows={2} value={d.greetingScript} onChange={(greetingScript) => set({ greetingScript })} />
                   </Group>
-                  <Group id="calendar" title="Өдөр, цаг" keep {...toggle("calendar")}>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Text label={c.day} type="date" value={d.date} onChange={(date) => set({ date })} />
-                      <Text label="Эхлэх цаг" type="time" value={d.time} onChange={(time) => set({ time })} />
-                    </div>
-                    <p className="text-sm text-soft">“Харуулах” сонголтыг болиулбал хуанли, тоолуур нуугдана. Нүүрэн дээрх огноо хэвээр үлдэнэ.</p>
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px]">
-                      <input type="checkbox" className="size-5 accent-dark" checked={d.show.highlight} onChange={(e) => toggle("highlight").onToggle(e.target.checked)} />
-                      Огноог дэлгэц дүүрэн харуулах
-                    </label>
+                  <Group id="highlight" {...part("highlight")}>
+                    <p className="text-sm text-soft">Огноог дэлгэц дүүрэн, томоор харуулна.</p>
+                    {dateFields}
+                  </Group>
+                  <Group id="calendar" {...part("calendar")}>
+                    <p className="text-sm text-soft">Хуанли, үлдсэн хоногийн тоолуур харагдана.</p>
+                    {dateFields}
                   </Group>
                   {c.elders && (
-                    <Group id="parents" title={c.words.parents} {...toggle("parents")}>
+                    <Group id="parents" {...part("parents")}>
                       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
                         {hosts.map(([who, title]) => (
                           <fieldset key={who} className="grid min-w-0 content-start gap-3">
@@ -331,12 +422,12 @@ export function Editor({ token, code, siteUrl, initial }: {
                       <Choice label="Харагдах хэлбэр" value={look.family} options={FAMILIES} onPick={(v) => setLook("family", v)} />
                     </Group>
                   )}
-                  <Group id="contacts" title="Холбоо барих" {...toggle("contacts")}>
+                  <Group id="contacts" {...part("contacts")}>
                     <Rows items={d.contacts} max={6} empty={{ label: "", phone: "" }} addLabel="Утас нэмэх" rowName="утсыг" onChange={setRows("contacts")}>
                       {(x, up) => (<><Text label="Хэн" max={40} value={x.label} onChange={(label) => up({ label })} /><Text label="Утас" type="tel" max={20} value={x.phone} onChange={(phone) => up({ phone })} /></>)}
                     </Rows>
                   </Group>
-                  <Group id="about" title={c.words.about[0]} {...toggle("about")}>
+                  <Group id="about" {...part("about")}>
                     <div className="grid gap-6 sm:grid-cols-2">
                       {hosts.map(([who, label]) => (
                         <div key={who} className="grid content-start gap-4">
@@ -347,7 +438,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                     </div>
                     {c.couple && <p className="text-sm text-soft">Бага насны зургаа тавьбал их гоё харагдана.</p>}
                   </Group>
-                  <Group id="timeline" title={c.words.timeline[0]} {...toggle("timeline")}>
+                  <Group id="timeline" {...part("timeline")}>
                     <Rows items={d.timeline} max={10} empty={{ date: "", title: "", text: "", photo: "" }} addLabel="Дурсамж нэмэх" rowName="дурсамжийг" onChange={setRows("timeline")}>
                       {(x, up) => (
                         <>
@@ -361,7 +452,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                       )}
                     </Rows>
                   </Group>
-                  <Group id="gallery" title="Зургийн цомог" {...toggle("gallery")}>
+                  <Group id="gallery" {...part("gallery")}>
                     <Choice label="Харагдах хэлбэр" value={look.gallery} options={GALLERIES} onPick={(v) => setLook("gallery", v)} />
                     {d.gallery.length > 0 && (
                       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -387,20 +478,20 @@ export function Editor({ token, code, siteUrl, initial }: {
                     )}
                     <p className="text-sm text-soft">{d.gallery.length}/{MAX_GALLERY} зураг</p>
                   </Group>
-                  <Group id="map" title="Байршил" keep {...toggle("map")}>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <Text label={c.place} max={80} value={d.venue.name} onChange={(name) => setVenue({ name })} />
-                    <Text label="Танхим" max={80} value={d.venue.hall} onChange={(hall) => setVenue({ hall })} />
-                    <div className="sm:col-span-2"><Text label="Хаяг" max={200} value={d.venue.address} onChange={(address) => setVenue({ address })} /></div>
-                    <div className="sm:col-span-2"><Text label="Google Maps линк (заавал биш)" type="url" value={d.venue.mapUrl} onChange={(mapUrl) => setVenue({ mapUrl })} error={d.venue.mapUrl.trim() && !safeMapUrl(d.venue.mapUrl) ? "Google Maps-ийн линк биш байна. Google Maps дээр “Хуваалцах” дараад линкийг нь хуулж тавина уу." : ""} hint="“Зам заалгах” товч энэ линкийг нээнэ. Хоосон бол нэр, хаягаар хайна." /></div>
-                    <div className="grid gap-4 sm:col-span-2">
-                      <Rows items={d.directions} max={6} empty={{ title: "", text: "" }} addLabel="Замын заавар нэмэх" rowName="зааврыг" onChange={setRows("directions")}>
-                        {(x, up) => (<><Text label="Гарчиг" max={40} value={x.title} placeholder="Машинаар, Автобусаар, Зогсоол" onChange={(title) => up({ title })} /><Area label="Тайлбар" max={300} rows={2} value={x.text} onChange={(text) => up({ text })} /></>)}
-                      </Rows>
+                  <Group id="map" keep {...part("map")} warn={lacks("map")} info={lacks("map") ? `Дутуу: ${c.place}` : d.show.map ? d.venue.name : "Нуусан"}>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Text label={c.place} max={80} value={d.venue.name} onChange={(name) => setVenue({ name })} />
+                      <Text label="Танхим" max={80} value={d.venue.hall} onChange={(hall) => setVenue({ hall })} />
+                      <div className="sm:col-span-2"><Text label="Хаяг" max={200} value={d.venue.address} onChange={(address) => setVenue({ address })} /></div>
+                      <div className="sm:col-span-2"><Text label="Google Maps линк (заавал биш)" type="url" value={d.venue.mapUrl} onChange={(mapUrl) => setVenue({ mapUrl })} error={d.venue.mapUrl.trim() && !safeMapUrl(d.venue.mapUrl) ? "Google Maps-ийн линк биш байна. Google Maps дээр “Хуваалцах” дараад линкийг нь хуулж тавина уу." : ""} hint="“Зам заалгах” товч энэ линкийг нээнэ. Хоосон бол нэр, хаягаар хайна." /></div>
+                      <div className="grid gap-4 sm:col-span-2">
+                        <Rows items={d.directions} max={6} empty={{ title: "", text: "" }} addLabel="Замын заавар нэмэх" rowName="зааврыг" onChange={setRows("directions")}>
+                          {(x, up) => (<><Text label="Гарчиг" max={40} value={x.title} placeholder="Машинаар, Автобусаар, Зогсоол" onChange={(title) => up({ title })} /><Area label="Тайлбар" max={300} rows={2} value={x.text} onChange={(text) => up({ text })} /></>)}
+                        </Rows>
+                      </div>
                     </div>
-                  </div>
                   </Group>
-                  <Group id="gifts" title={c.id === "newyear" ? "Хураамжийн данс" : "Бэлгийн данс"} {...toggle("gifts")}>
+                  <Group id="gifts" {...part("gifts")}>
                     <Rows items={d.accounts} max={6} empty={{ label: "", bank: "", number: "", holder: "" }} addLabel="Данс нэмэх" rowName="дансыг" onChange={setRows("accounts")}>
                       {(x, up) => (
                         <>
@@ -412,22 +503,26 @@ export function Editor({ token, code, siteUrl, initial }: {
                       )}
                     </Rows>
                   </Group>
-                  <Group id="wishes" title="Ерөөлийн үг" {...toggle("wishes")} />
-                  <Group id="note" title="Мэдээлэл">
+                  <Group id="wishes" {...part("wishes")}>
+                    <p className="text-sm text-soft">Зочид ерөөлөө урилга дээр тань бичиж үлдээнэ.</p>
+                  </Group>
+                  <Group id="note" {...part("note")}>
                     <PhotoSlot token={token} label="Зураг" value={d.notePhoto} onChange={(notePhoto) => set({ notePhoto })} />
                     <Text label="Гарчиг" max={60} value={d.noteTitle} onChange={(noteTitle) => set({ noteTitle })} />
-                    <Area label="Хоол, хувцаслалт гэх мэт. Зураг, үг хоёулаа хоосон бол энэ хэсэг харагдахгүй." max={600} rows={4} value={d.note} onChange={(note) => set({ note })} />
+                    <Area label="Хоол, хувцаслалт гэх мэт" max={600} rows={4} value={d.note} onChange={(note) => set({ note })} />
                   </Group>
-                  <Group id="program" title="Хөтөлбөр" {...toggle("program")}>
+                  <Group id="program" {...part("program")}>
                     <Rows items={d.program} max={15} empty={{ time: "", title: "" }} addLabel="Мөр нэмэх" rowName="мөрийг" onChange={setRows("program")}>
                       {(x, up) => (<><Text label="Цаг" type="time" value={x.time} onChange={(time) => up({ time })} /><Text label="Юу хийх" max={80} value={x.title} onChange={(title) => up({ title })} /></>)}
                     </Rows>
                   </Group>
-                  <Group id="letter" title="Захидал" {...toggle("letter")}>
+                  <Group id="letter" {...part("letter")}>
                     <Area label="Гар бичмэлээр харагдах богино захидал" max={400} rows={6} value={d.letter} onChange={(letter) => set({ letter })} />
                   </Group>
-                  <Group id="rsvp" title="Ирэх эсэх" {...toggle("rsvp")} />
-                  <Group id="reception" title="Хүлээн авалт" {...toggle("reception")}>
+                  <Group id="rsvp" {...part("rsvp")}>
+                    <p className="text-sm text-soft">Зочид ирэх эсэх, хэдүүлээ ирэхээ бичнэ. Хариуг нь төлсний дараа “Миний урилга” хуудаснаас харна.</p>
+                  </Group>
+                  <Group id="reception" {...part("reception")}>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Text label="Өдөр" type="date" value={d.reception.date} onChange={(date) => setReception({ date })} />
                       <Text label="Цаг" type="time" value={d.reception.time} onChange={(time) => setReception({ time })} />
@@ -438,7 +533,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                     <div className="max-w-[320px]"><PhotoSlot token={token} label="Замын бүдүүвч зураг (заавал биш)" value={d.reception.photo} onChange={(photo) => setReception({ photo })} /></div>
                     <p className="text-sm text-soft">{c.words.ending}</p>
                   </Group>
-                  <Group id="links" title="Нэмэлт линк" {...toggle("links")}>
+                  <Group id="links" {...part("links")}>
                     <Rows items={d.links} max={4} empty={{ title: "", text: "", label: "", url: "" }} addLabel="Линк нэмэх" rowName="линкийг" onChange={setRows("links")}>
                       {(x, up) => (
                         <>
@@ -450,66 +545,58 @@ export function Editor({ token, code, siteUrl, initial }: {
                       )}
                     </Rows>
                   </Group>
-                  <Group id="wreath" title="Хоног тоолох цэцгэн хүрээ" {...toggle("wreath")}>
+                  <Group id="wreath" {...part("wreath")}>
                     <Area label="Доорх үг" max={200} rows={3} value={d.wreath} onChange={(wreath) => set({ wreath })} />
                     <p className="text-sm text-soft">Зочин “Хуанлидаа нэмэх” товчийг дарж, өдөр, цаг, хаягийг утасныхаа хуанлид тэмдэглэнэ.</p>
                   </Group>
-                  <Group id="ending" title="Төгсгөлийн зураг" {...toggle("ending")}>
+                  <Group id="ending" {...part("ending")}>
                     <PhotoSlot token={token} label="Зураг" value={d.endingPhoto} onChange={(endingPhoto) => set({ endingPhoto })} />
                     <Area label="Доорх үг" max={200} rows={3} value={d.endingText} onChange={(endingText) => set({ endingText })} />
                   </Group>
-                </>
-              )}
-
-              {tab === "template" && (
-                <div className="py-7">
-                  <h2 className="text-lg font-medium">Загвар солих</h2>
-                  <p className="mt-2 text-soft">Оруулсан мэдээлэл тань хэвээр үлдэнэ.</p>
-                  <div className="mt-5 grid gap-6">{colorPicker}{fontPicker}</div>
-                  <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {templatesOf(c.id).map((t) => (
-                      <li key={t.id}>
-                        <button type="button" aria-pressed={t.id === doc.templateId} onClick={() => change((x) => {
-                          const data = followIntro([x.templateId, x.data.introStyle], [t.id, x.data.introStyle], x.data);
-                          return { templateId: t.id, data: data.coverLine === TEMPLATES[x.templateId].line ? { ...data, coverLine: t.line } : data };
-                        })} className="group w-full text-left">
-                          <span className="block aspect-[9/17] overflow-hidden rounded-lg border border-line group-aria-pressed:outline-3 group-aria-pressed:outline-offset-3 group-aria-pressed:outline-dark" aria-hidden="true">
-                            <Cover templateId={t.id} data={d} />
-                          </span>
-                          <span className="mt-3 block font-medium">{t.name}{t.id === doc.templateId && " (сонгосон)"}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {tab === "finish" && (
-                <div className="py-7">
-                  <h2 className="mb-5 text-lg font-medium">Хаягаа сонгоод урилгаа авах</h2>
-                  <Finish paid={paid} price={formatMnt(PRICE_MNT)} token={token} siteUrl={siteUrl} data={d} category={c} twoPhotos={photoCount(template) === 2} flush={flush} slug={slug} setSlug={setSlug} />
+                  <Group id="finish" last title={paid ? "Урилгаа нээх" : "Хаягаа сонгоод төлөх"} warn={missing.length > 0} info={missing.length ? `${missing.length} зүйл дутуу` : paid ? "Бэлэн" : formatMnt(PRICE_MNT)}>
+                  <Finish paid={paid} price={formatMnt(PRICE_MNT)} token={token} siteUrl={siteUrl} data={d} missing={missing} onMissing={reveal} twoPhotos={photoCount(template) === 2} flush={flush} slug={slug} setSlug={setSlug} />
                   <div className="mt-10 border-t border-line pt-7">
                     <h2 className="text-lg font-medium">Дараа үргэлжлүүлэх бол</h2>
                     <p className="mt-2 text-soft">Ноорог тань хадгалагдсан. Энэ төхөөрөмжөөс “Миний урилга” хуудсаар буцаж орно. Өөр төхөөрөмжөөс орох бол энэ хуудасны хаягийг хадгалаарай. Хаягийг мэдсэн хүн бүр ноорогийг засаж чадах тул зочдод битгий илгээгээрэй.</p>
                     <p className="mt-3">Захиалгын код: <strong className="tracking-wide select-all">{code}</strong></p>
                   </div>
-                </div>
-              )}
+                  </Group>
+                </Fold>
             </div>
           </div>
         </div>
 
-        <div className={`${showPreview ? "block" : "hidden lg:block"} min-h-0 overflow-y-auto`} ref={preview} style={{ background: template.mat, "--cover-h": "min(760px, calc(100dvh - 120px))" } as CSSProperties} tabIndex={0} role="region" aria-label="Урилгын урьдчилсан харагдац">
-          <div className="sticky top-0 z-30 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-paper/95 px-4 py-1.5 text-[14px] shadow-[0_1px_0_var(--color-line)]">
-            <p className="text-soft">Засах хэсэг дээрээ дарна уу</p>
-            <button type="button" className="min-h-11 cursor-pointer font-medium text-dark underline underline-offset-4" onClick={() => void replay()}>Хөдөлгөөнийг дахин үзэх</button>
+        {/* Утсан дээр засаж байхад дээд талд жижгээр, “Харах” дээр бүтэн дэлгэцээр. */}
+        <div className={`relative min-h-0 max-lg:order-first ${showPreview ? "max-lg:flex-1" : "max-lg:h-[38%] max-lg:shrink-0 max-lg:border-b max-lg:border-line"}`}>
+        {mini && <button type="button" aria-label="Урилгыг томоор харах" onClick={() => goPhone("view")} className="absolute right-3 bottom-3 z-30 grid size-11 cursor-pointer place-items-center rounded-full bg-paper/95 text-ink shadow-[0_2px_10px_rgb(0_0_0/0.14)] lg:hidden"><Icon name="up" size={18} /></button>}
+        {/* overflow-anchor: хоосон хэсэг бөглөгдөхөд хөтөч дараагийн хэсэг рүү үсэрдэг тул унтраав. */}
+        <div className="h-full overflow-y-auto overscroll-contain [overflow-anchor:none] lg:[--cover-h:min(760px,calc(100dvh-120px))]" ref={preview} style={{ background: template.mat }} tabIndex={0} role="region" aria-label="Урилгын урьдчилсан харагдац">
+          <div className={`sticky top-0 z-30 flex items-center justify-between gap-x-4 bg-paper/95 px-5 text-[14px] whitespace-nowrap shadow-[0_1px_0_var(--color-line)] lg:justify-center lg:py-1.5 ${mini ? "max-lg:hidden" : ""}`}>
+            <p className="text-soft">Засах хэсгээ дарна уу</p>
+            <button type="button" className="min-h-11 cursor-pointer font-medium text-dark underline underline-offset-4" onClick={() => void replay()}><span className="max-lg:hidden">Хөдөлгөөнийг д</span><span className="lg:hidden">Д</span>ахин үзэх</button>
           </div>
           {/* Хулганаар дөхөх зам. Гараар ажиллах хүнд бүх талбар зүүн талын маягтад бий. */}
-          <div className="editable mx-auto max-w-[390px] lg:my-6 lg:overflow-hidden lg:rounded-2xl" onClick={editBlock}>
+          <div className={`editable mx-auto max-w-[390px] lg:my-6 lg:overflow-hidden lg:rounded-2xl ${mini ? "mini" : ""}`} onClick={editBlock}>
             <Invitation key={take} templateId={doc.templateId} data={d} slug={null} editing replay={take > 0} opening={opening} />
           </div>
         </div>
+        </div>
       </div>
+
+      <nav aria-label="Засварын цэс" className="grid grid-cols-3 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] group-data-[typing]/edit:hidden lg:hidden">
+        {PHONE_MENU.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-current={(showPreview ? "view" : open === "finish" ? "finish" : "edit") === t.id ? "page" : undefined}
+            onClick={() => goPhone(t.id)}
+            className="group grid min-h-[60px] cursor-pointer content-center justify-items-center gap-0.5 text-[13px] leading-tight text-soft aria-[current]:font-medium aria-[current]:text-ink"
+          >
+            <span className="grid h-7 w-14 place-items-center rounded-full transition-colors duration-300 group-aria-[current]:bg-petal"><Icon name={t.icon} size={19} /></span>
+            {t.id === "finish" && paid ? "Нээх" : t.label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -39,6 +39,9 @@ function view(id: TemplateId, d: InvitationData): View {
   };
 }
 
+/** Дээд мөр хөгжмийн товчны хажууд багтах өргөн */
+const TOP = 64;
+
 /** Урт бичгийг мөрөнд нь багтаах үсгийн хэмжээ. em = фонтын нэг тэмдэгтийн дундаж өргөн. */
 const fit = (text: string | string[], max: number, em: number, room = 84) => {
   const longest = Math.max(1, ...(typeof text === "string" ? text.split("\n") : text).map((x) => x.length));
@@ -96,7 +99,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   ),
   arch: (v) => (
     <>
-      <p data-line={3} className={s.thin} style={{ fontSize: fit(v.line, 11, 0.62) }}>{v.line}</p>
+      <p data-line={3} className={s.thin} style={{ fontSize: fit(v.line, 11, 0.62, TOP) }}>{v.line}</p>
       <div className={s.dome}><Img src={v.cover} /></div>
       <p className={s.small}><Names v={v} /><br /><L n={1}>{v.when}</L></p>
     </>
@@ -149,13 +152,13 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   ),
   round: (v) => (
     <>
-      <p data-line={0} className={s.thin} style={{ fontSize: fit(v.names, 10.5, 0.62) }}>{v.names[0]}</p>
+      <p data-line={0} className={s.thin} style={{ fontSize: fit(v.names, 10.5, 0.62, TOP) }}>{v.names[0]}</p>
       <div className={s.oval}>
         <p data-line={1} className={`${s.side} ${s.left}`} style={{ fontSize: `min(${fit(v.when, 4.1, 0.5, 98)}, 2.4cqh)` }}>{v.when}</p>
         <Img src={v.cover} />
         <p data-line={2} className={`${s.side} ${s.right}`} style={{ fontSize: `min(${fit(v.venue, 4.1, 0.5, 98)}, 2.4cqh)` }}>{v.venue}</p>
       </div>
-      {v.names[1] && <p data-line={0} className={s.thin} style={{ fontSize: fit(v.names, 10.5, 0.62) }}>{v.names[1]}</p>}
+      {v.names[1] && <p data-line={0} className={s.thin} style={{ fontSize: fit(v.names, 10.5, 0.62, TOP) }}>{v.names[1]}</p>}
     </>
   ),
   curve: (v) => (
@@ -191,7 +194,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   ),
   sketch: (v) => (
     <>
-      <p data-line={3} style={{ fontSize: fit(v.line, 6.6, 0.62) }}>{v.line}</p>
+      <p data-line={3} style={{ fontSize: fit(v.line, 6.6, 0.62, TOP) }}>{v.line}</p>
       <div className={s.taped}>
         <p data-line={0} style={{ fontSize: fit(v.names, 9, 0.62, 62) }}>{v.names[0]}</p>
         <CoupleDoodle className={s.doodle} />
@@ -239,7 +242,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   ),
   scissors: (v) => (
     <>
-      <p data-line={3} style={{ fontSize: fit(v.line, 6.4, 0.62) }}>{v.line}</p>
+      <p data-line={3} style={{ fontSize: fit(v.line, 6.4, 0.62, TOP) }}>{v.line}</p>
       <ScissorsDoodle className={s.doodle} />
       <p data-line={0} className={s.big} style={{ fontSize: fit(v.names, 11.5, 0.62) }}>{v.names.join("\n")}</p>
       <p className={s.note}><L n={1}>{v.when}</L><br /><L n={2}>{v.venue}</L></p>

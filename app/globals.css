@@ -165,6 +165,11 @@
   background: var(--color-paper);
   color: #222;
   font-size: 16px;
+  /* iPhone дээр огноо, цагийн талбар хүрээнээсээ халихгүй, бусадтайгаа ижил харагдана. */
+  @supports (-webkit-touch-callout: none) {
+    &[type="date"], &[type="time"] { appearance: none; min-width: 0; line-height: 28px; }
+    &::-webkit-date-and-time-value { text-align: left; }
+  }
 }
 @utility wrap {
   width: 100%;
@@ -246,4 +251,13 @@
 /* Засвар: урилга дээр дарсан хэсгийн талбарыг хэсэг зуур тодруулна. */
 @keyframes found { 0%, 40% { background: var(--color-blush); box-shadow: 0 0 0 16px var(--color-blush); } 100% { background: transparent; box-shadow: 0 0 0 16px transparent; } }
 .editable [data-block] { cursor: pointer; }
+/* Утсан дээрх засварын дээд талын жижиг урилга. Хөгжмийн товч нь энд хэрэггүй. */
+@media (width < 64rem) {
+  .mini { width: 226px; --cover-h: 385px; }
+  /* Нүүр өргөнөө дагаж өөрөө жижгэрдэг. Түүнийг zoom-оор багасгавал Safari хоёр дахин жижгэрүүлдэг. */
+  .mini article > :not([data-block="cover"]) { zoom: 0.58; }
+  .mini [data-music] { display: none; }
+  /* Товч дээр нь дарсан ч цонх нээхгүй, засах хэсгийг нь нээнэ. */
+  .mini :is(button, a, summary, input) { pointer-events: none; }
+}
 @media (hover: hover) { .editable [data-block]:hover { outline: 2px dashed var(--color-blossom); outline-offset: -6px; } }

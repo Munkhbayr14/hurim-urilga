@@ -48,7 +48,7 @@ export function SlugStart() {
           autoComplete="off"
           spellCheck={false}
           aria-describedby="slug-note"
-          className="min-w-0 flex-1 bg-transparent py-3 text-[#222] outline-none placeholder:text-[#77706e]"
+          className="min-w-0 flex-1 bg-transparent py-3 text-[16px] text-[#222] outline-none placeholder:text-[#77706e]"
         />
       </label>
       <button disabled={busy} className="pill pill-dark min-h-[64px] w-full bg-[#666]! text-[15.5px]">{busy ? "Хаяг шалгаж байна" : "Энэ хаягаар эхлэх"}</button>

@@ -119,7 +119,7 @@ export function Music({ track, auto }: { track: MusicId; auto: boolean }) {
   }, [auto]);
 
   return (
-    <div className={s.music}>
+    <div className={s.music} data-music="">
       {waiting && <p className={s.toast}>Дэлгэц дээр дарахад хөгжим эхэлнэ</p>}
       <audio ref={audio} src={`/music/${track}.m4a`} loop preload={auto ? "auto" : "none"} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <button

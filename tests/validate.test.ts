@@ -6,6 +6,8 @@ import { FONT_IDS, fontVars } from "../lib/fonts.ts";
 import { insideOf } from "../lib/inside.ts";
 import { CATEGORIES, CATEGORY_LIST, categoryByPath, invitationTitle } from "../lib/categories.ts";
 import { TONE_IDS, TONES } from "../lib/tones.ts";
+import { starterData } from "../lib/sample.ts";
+import { blankSections } from "../lib/sections.ts";
 import { toLatin } from "../lib/latin.ts";
 import { orderCode, secretToken } from "../lib/ids.ts";
 import {
@@ -169,4 +171,21 @@ test("урилгын өнгө зөөлөн, бичиг нь уншигдана",
     assert.ok(contrast(t.deep, t.t57) >= 4.5 && contrast(t.end, "#ffffff") >= 4.5 && contrast(t.button, "#ffffff") >= 3.8, id);
   }
   assert.equal(new Set(TONE_IDS.map((id) => TONES[id].name)).size, TONE_IDS.length);
+});
+
+test("өмнөх урилгад нуух тохиргоо байхгүй ч урилгын үг, мэдээлэл харагдсан хэвээр", () => {
+  const old = sanitizeInvitation({ show: { calendar: true } }, "x").show;
+  assert.ok(old.greeting && old.note && old.calendar);
+  assert.ok(!old.gallery && !old.gifts);
+  const off = sanitizeInvitation({ show: { greeting: false, note: false } }, "x").show;
+  assert.ok(!off.greeting && !off.note);
+});
+
+test("бөглөөгүй хэсэг", () => {
+  const d = starterData("terelj", orderDetails({}));
+  const blank = blankSections(d, true);
+  for (const id of ["calendar", "map", "gallery"] as const) assert.ok(blank.has(id), id);
+  for (const id of ["greeting", "rsvp", "wishes"] as const) assert.ok(!blank.has(id), id);
+  const full = blankSections({ ...d, date: "2027-08-14", venue: { ...d.venue, name: "Ордон" } }, true);
+  assert.ok(!full.has("calendar") && !full.has("map"));
 });

@@ -72,8 +72,13 @@
 .root [data-reveal="wait"] .stroke { stroke-dashoffset: 1; opacity: 0; }
 .root [data-reveal="wait"] :is(.fill, .fade) { opacity: 0; }
 
+/* Засварын үед бөглөөгүй хэсгийн байр */
+.empty { padding-block: 34px; background: #fafafa; box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #e9e5e3; color: var(--soft); text-align: center; }
+.empty p { margin-top: 4px; font-size: 13.5px; }
+
 /* Нүүр */
-.coverWrap { position: relative; min-height: var(--cover-h, 100svh); height: var(--cover-h, 100svh); max-height: 980px; }
+/* Намхан дэлгэц, апп доторх хөтчид нүүр шахагдахгүй: өргөнөөсөө дор хаяж 1.6 дахин өндөр. */
+.coverWrap { --h: var(--cover-h, max(100svh, min(160vw, 640px))); position: relative; min-height: var(--h); height: var(--h); max-height: 980px; }
 /* Нүүрний бичиг мөр мөрөөрөө тодорно. Нээлтгүй үед (.plain) зураг нь ч аажим гарна. */
 .enter [data-line] { animation: clear 1.1s ease-out calc(var(--n, 0) * 0.15s) backwards; }
 .enter span[data-line]:not([data-gap]) { display: inline-block; }
@@ -111,7 +116,7 @@
 .music [data-playing] i { scale: 1; animation: beat 1.1s ease-in-out infinite alternate; }
 .music i:nth-child(2) { animation-delay: -0.7s !important; } .music i:nth-child(3) { animation-delay: -0.3s !important; } .music i:nth-child(4) { animation-delay: -0.9s !important; } .music i:nth-child(5) { animation-delay: -0.5s !important; }
 @keyframes beat { from { scale: 1 0.45; } to { scale: 1 1.1; } }
-.root .toast { position: absolute; top: 20px; left: 50%; translate: -50% 0; margin: 0; padding: 7px 16px; border-radius: 20px; background: rgb(0 0 0 / 0.68); color: #fff; font-size: 12.5px; white-space: nowrap; animation: toast 5s ease 3.8s both; pointer-events: none; }
+.root .toast { position: absolute; top: 5px; left: 50%; translate: -50% 0; margin: 0; padding: 5px 14px; border-radius: 20px; background: rgb(0 0 0 / 0.68); color: #fff; font-size: 12.5px; white-space: nowrap; animation: toast 5s ease 3.8s both; pointer-events: none; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-16px); } 14%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; visibility: hidden; } }
 
 /* Хэсгүүд */

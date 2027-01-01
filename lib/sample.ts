@@ -1,8 +1,8 @@
-import { CATEGORIES, type CategoryId } from "./categories";
-import { introPhrase } from "./intro";
-import { toLatin } from "./latin";
-import { TEMPLATES, templatesOf, type TemplateId } from "./templates";
-import type { InvitationData, OrderDetails, Wish } from "./types";
+import { CATEGORIES, type CategoryId } from "./categories.ts";
+import { introPhrase } from "./intro.ts";
+import { toLatin } from "./latin.ts";
+import { TEMPLATES, templatesOf, type TemplateId } from "./templates.ts";
+import type { InvitationData, OrderDetails, Wish } from "./types.ts";
 
 const p = (name: string) => `/samples/${name}.webp`;
 
@@ -77,6 +77,7 @@ export const GREETINGS: Record<CategoryId, Greeting[]> = {
 };
 
 const DEFAULT_SHOW = {
+  greeting: true,
   highlight: true,
   calendar: true,
   parents: true,
@@ -87,6 +88,7 @@ const DEFAULT_SHOW = {
   map: true,
   gifts: false,
   wishes: true,
+  note: true,
   program: true,
   letter: true,
   rsvp: true,
