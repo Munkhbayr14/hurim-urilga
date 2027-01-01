@@ -1,0 +1,81 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { Category } from "@/lib/categories";
+import { api, errorText } from "@/lib/client";
+import type { InvitationData } from "@/lib/types";
+import { missingForPublish } from "@/lib/validate";
+
+/** Засварын сүүлийн алхам: хаягаа сонгож, дутууг шалгаад төлнө. Төлмөгц урилга түгжигдэнэ. */
+export function Finish({ paid, price, token, siteUrl, data, category, twoPhotos, flush, slug, setSlug }: {
+  /** Төлсөн ч мэдээлэл нь дутуу тул нээгдээгүй */ paid: boolean; price: string; token: string; siteUrl: string; data: InvitationData; category: Category; /** Нүүр нь хоёр зурагтай эсэх */ twoPhotos: boolean;
+  flush: () => Promise<boolean>; slug: string; setSlug: (s: string) => void;
+}) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(slug);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const missing = missingForPublish(data, category);
+  const samples = [data.coverPhoto, twoPhotos ? data.secondPhoto : "", data.show.ending ? data.endingPhoto : ""].some((p) => p.startsWith("/samples/"));
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setNote("");
+    setError("");
+    try {
+      setNote(await action());
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const saveSlug = async () => {
+    const r = await api<{ slug: string }>(`/api/invitations/${token}/slug`, "POST", { slug: draft });
+    setSlug(r.slug);
+    setDraft(r.slug);
+    return "Хаяг хадгалагдлаа.";
+  };
+
+  const finish = () =>
+    run(async () => {
+      if (!(await flush())) throw new Error("Сүүлийн засвар хадгалагдаагүй байна. Интернэт холболтоо шалгаад дахин оролдоно уу.");
+      if (draft !== slug) await saveSlug();
+      if (paid) await api(`/api/invitations/${token}/publish`, "POST");
+      router.push(paid ? `/my/${token}` : `/pay/${token}`);
+      return "";
+    });
+
+  return (
+    <div className="grid gap-7">
+      <form onSubmit={(e) => { e.preventDefault(); void run(saveSlug); }}>
+        <label htmlFor="slug" className="text-[15px] font-medium">Урилгын хаягаа сонгоорой</label>
+        <div className="flex gap-2">
+          <input id="slug" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={40} placeholder="bat-nomin" autoCapitalize="none" autoComplete="off" spellCheck={false} className="field min-w-0 flex-1" aria-describedby="slug-h" />
+          <button className="btn btn-quiet mt-1 px-4" disabled={busy || draft === slug}>Хадгалах</button>
+        </div>
+        <p id="slug-h" className="mt-1.5 text-sm text-soft">Зочдод очих линк: <span className="break-all text-ink">{siteUrl}/i/{draft || "..."}</span><br />Латин жижиг үсэг, тоо, дундуур зураас ашиглана. Төлсний дараа хаягаа солих боломжгүй.</p>
+        <p role="status" className="mt-2 empty:hidden">{note}</p>
+      </form>
+
+      {missing.length > 0 && (
+        <div className="rounded-xl bg-blush p-4">
+          <p className="font-medium">{paid ? "Урилгаа нээхээс өмнө бөглөнө үү:" : "Төлөхөөс өмнө бөглөнө үү:"}</p>
+          <ul className="mt-1 list-disc pl-5">{missing.map((m) => <li key={m}>{m}</li>)}</ul>
+        </div>
+      )}
+      {samples && <p className="rounded-xl bg-blush p-4">Жишээ зураг үлдсэн байна. “Нүүр”, “Төгсгөлийн зураг” хэсгээс өөрийн зургаар солиорой.</p>}
+      {!data.show.rsvp && <p className="rounded-xl bg-blush p-4">“Ирэх эсэх” хэсгийг нуусан байна. Зочид хариугаа өгч чадахгүй тул хэн ирэхийг харах боломжгүй.</p>}
+
+      <div>
+        <p className="mb-4 max-w-[55ch] text-soft">Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа зураг, үг, огноогоо засах боломжгүй.</p>
+        <button type="button" className="btn min-h-[54px]" disabled={busy || missing.length > 0} onClick={finish}>{paid ? "Урилгаа нээж, линкээ авах" : `${price} төлж, линкээ авах`}</button>
+        {!paid && <p className="mt-3 text-[15px] text-soft">Нэг удаа төлнө. Төлмөгц урилгын линк, QR код бэлэн болно.</p>}
+      </div>
+      <p role="alert" className="text-danger empty:hidden">{error}</p>
+    </div>
+  );
+}

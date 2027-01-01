@@ -1,0 +1,18 @@
+[
+  {
+    "file": "clair-de-lune.m4a",
+    "title": "Clair de lune (Suite bergamasque)",
+    "composer": "Claude Debussy",
+    "performer": "Laurens Goedhart",
+    "source": "https://commons.wikimedia.org/wiki/File:Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg",
+    "license": "Public domain"
+  },
+  {
+    "file": "nocturne.m4a",
+    "title": "Nocturne No. 3 in B major, Op. 9 No. 3",
+    "composer": "Frédéric Chopin",
+    "performer": "Xuan He (Musopen, Set Chopin Free)",
+    "source": "https://commons.wikimedia.org/wiki/File:Chopin_-_Nocturne_No._3_in_B_major,_Op._9_No._3_(Xuan_He).flac",
+    "license": "Public domain"
+  }
+]

@@ -1,26 +1,249 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-milk: #f4f3f1;
+  --color-paper: #ffffff;
+  --color-ink: #444444;
+  --color-dark: #434343;
+  --color-soft: #645f5e;
+  --color-line: #e3dfdd;
+  --color-petal: #eaccce;
+  --color-petal-deep: #dfbabd;
+  --color-blush: #f2e6e4;
+  --color-mist: #efe5e6;
+  --color-rose: #c9929b;
+  --color-rosy: #a35d69;
+  /* Том гарчиг, шошгоны цайвар ягаан; хүрэн ягаан */
+  --color-blossom: #b36b79;
+  --color-plum: #744a54;
+  --color-shell: #f8f2f4;
+  --color-deeper: #2f2f2f;
+  --color-danger: #a3271f;
+  --font-sans: var(--font-text), system-ui, sans-serif;
+  /* Нарийн, зөөлөн харагдуулахын тулд ердийнхөөс хөнгөн жинтэй */
+  --font-weight-normal: 340;
+  --font-weight-medium: 440;
+  --font-weight-semibold: 470;
+  --font-cute: var(--font-shantell-sans), system-ui, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); font-weight: var(--font-weight-normal); line-height: 1.65; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  h1, h2 { font-family: var(--font-cute); font-weight: 320; line-height: 1.4; text-wrap: balance; }
+  h3 { font-weight: var(--font-weight-medium); line-height: 1.4; }
+  p { text-wrap: pretty; }
+  :focus-visible { outline: 2px solid var(--color-rosy); outline-offset: 2px; }
+  ::selection { background: var(--color-petal); }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Толгойн дээд талын гүйдэг бичиг, жишээний эгнээ */
+@keyframes slide { to { transform: translateX(-50%); } }
+@utility slide {
+  display: flex;
+  width: max-content;
+  animation: slide var(--slide, 40s) linear infinite;
+  &:hover, &:focus-within { animation-play-state: paused; }
+}
+@keyframes glint { to { --glint: 360deg; } }
+@property --glint { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@media (prefers-reduced-motion: reduce) {
+  .slide, .btn-dark::before, .drawer, .drawer::backdrop { animation: none !important; }
+}
+
+@utility logo {
+  font-family: var(--font-cute);
+  font-weight: 340;
+  white-space: nowrap;
+}
+@utility display {
+  font-family: var(--font-cute);
+  font-weight: 300;
+  line-height: 1.3;
+}
+
+/* Том дугуй товчнууд */
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 32px;
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: var(--color-petal);
+  color: var(--color-ink);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.1);
+  transition: background-color 0.2s, translate 0.2s;
+  &:hover { background: var(--color-petal-deep); translate: 0 -1px; }
+  &:active { translate: 0 0; }
+  &:disabled { opacity: 0.6; cursor: default; translate: none; }
+}
+@utility pill-dark {
+  background: var(--color-dark);
+  color: #fff;
+  &:hover { background: var(--color-deeper); }
+}
+@utility pill-line {
+  background: var(--color-paper);
+  border-color: var(--color-ink);
+  box-shadow: none;
+  &:hover { background: var(--color-milk); }
+}
+/* Ирмэгээр нь гэрэл гүйдэг хар товч */
+@utility btn-dark {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: 99px;
+  background: var(--color-dark);
+  color: #fff;
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.14);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background: conic-gradient(from var(--glint), #6a6a6a 0 78%, #fff 90%, #6a6a6a);
+    animation: glint 4s linear infinite;
   }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 50% 40%, #434343 55%, #575757);
+  }
+  &:hover::after { background: #333; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 24px;
+  border-radius: 10px;
+  border: 1px solid var(--color-dark);
+  background: var(--color-dark);
+  color: #fff;
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  &:hover { background: var(--color-deeper); }
+  &:active { background: #000; }
+  &:disabled { opacity: 0.6; cursor: default; }
 }
+@utility btn-quiet {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-color: #a9a3a1;
+  &:hover { background: var(--color-milk); }
+  &:active { background: var(--color-petal); }
+}
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #8f8886;
+  background: var(--color-paper);
+  color: #222;
+  font-size: 16px;
+}
+@utility wrap {
+  width: 100%;
+  max-width: 1616px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 48rem) { padding-inline: 40px; }
+}
+
+/* Сайтын үндсэн өргөн. Компьютерт хоёр талдаа 96px зайтай. */
+@utility wide {
+  width: 100%;
+  max-width: 1728px;
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 48rem) { padding-inline: 40px; }
+  @media (width >= 80rem) { padding-inline: 96px; }
+  @media (width >= 104rem) { max-width: 1696px; padding-inline: 80px; }
+}
+@utility card {
+  border-radius: 10px;
+  background: var(--color-paper);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.07);
+}
+@utility btn-petal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 9px;
+  background: var(--color-petal);
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.06);
+  transition: background-color 0.15s;
+  &:hover { background: var(--color-petal-deep); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+
+/* Баруун талаас гарч ирэх цэс */
+@utility drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 342px;
+  max-width: calc(100vw - 32px);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #f8f7f5;
+  color: var(--color-ink);
+  &::backdrop { background: rgb(20 17 17 / 0.58); }
+  &[open] { animation: drawer 0.34s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  &[open]::backdrop { animation: veil 0.3s ease-out; }
+}
+@keyframes drawer { from { transform: translateX(100%); } }
+@keyframes veil { from { opacity: 0; } }
+
+/* Загвар үзэх хуудасны өнгөний гулсуур, нарийн гүйлгүүр */
+@utility tones {
+  height: 36px;
+  appearance: none;
+  background: var(--spectrum) center / 100% 8px no-repeat;
+  border-radius: 8px;
+  cursor: pointer;
+  &::-webkit-slider-thumb { appearance: none; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
+  &::-moz-range-thumb { width: 21px; height: 21px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / 0.35); }
+}
+@utility thin-bar {
+  scrollbar-width: thin;
+  scrollbar-color: #b0a09f #e6e2e0;
+}
+
+/* Засвар: урилга дээр дарсан хэсгийн талбарыг хэсэг зуур тодруулна. */
+@keyframes found { 0%, 40% { background: var(--color-blush); box-shadow: 0 0 0 16px var(--color-blush); } 100% { background: transparent; box-shadow: 0 0 0 16px transparent; } }
+.editable [data-block] { cursor: pointer; }
+@media (hover: hover) { .editable [data-block]:hover { outline: 2px dashed var(--color-blossom); outline-offset: -6px; } }

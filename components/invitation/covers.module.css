@@ -1,0 +1,173 @@
+/* Бүх хэмжээ cqw тул жагсаалтын жижиг карт, утасны бүтэн дэлгэц хоёрт ижил харагдана.
+   Өнгө нь lib/tones.ts-ээс --wash, --button, --deep хувьсагчаар ирнэ. */
+.cover {
+  container-type: size;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  overflow: hidden;
+  isolation: isolate;
+  background: #fff;
+  color: #333;
+  /* Захиалагчийн сонгосон фонт эдгээрийг солино: lib/fonts.ts */
+  --head: var(--font-cute);
+  --head-fit: none;
+  --body: var(--font-text);
+  --body-fit: none;
+  --hand: var(--font-script), cursive;
+  font-family: var(--body);
+  font-size-adjust: var(--body-fit);
+  font-variant-numeric: lining-nums;
+}
+.layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cover p { margin: 0; }
+.fill { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.blank { background: color-mix(in srgb, var(--wash) 40%, #fff); }
+.shade { position: absolute; inset: 0; z-index: -1; }
+.pre { white-space: pre-line; }
+.line { white-space: nowrap; }
+.small { font-size: 3.9cqw; font-weight: 380; line-height: 1.75; white-space: pre-wrap; }
+.caps { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 320; }
+.thin { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 300; line-height: 1.25; white-space: pre-line; }
+/* Гар бичмэл фонт сонгосон үед жижиг бичвэр хэвээр, харин нэрс тэр фонтоор */
+.cover[data-script] [data-line="0"] { font-family: var(--head); font-size-adjust: var(--head-fit); }
+.hand { font-family: var(--hand); font-size-adjust: var(--head-fit); line-height: 1.35; }
+/* Нэрсийн завсрын тэмдэг: ornaments.tsx-ийн Joined */
+.dot, .bar, .heart { white-space: normal; }
+.dot { word-spacing: 0.5em; background: radial-gradient(circle, currentColor 0.045em, transparent 0.075em) center / 100% 100% no-repeat; }
+.bar { word-spacing: 1.05em; background: linear-gradient(currentColor, currentColor) center / 0.07em 0.85em no-repeat; }
+.heart { word-spacing: 1.65em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Cpath d='M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z'/%3E%3C/svg%3E") center / 3.4cqw no-repeat; }
+
+/* Хальсны хоёр кадр */
+.frames { position: absolute; top: 10cqw; left: 10cqw; right: 10cqw; bottom: 26cqw; display: grid; grid-template-rows: 1fr 1fr; gap: 5cqw; max-height: 170cqw; }
+.frames img { min-height: 0; border-radius: 3cqw; filter: grayscale(1) contrast(1.05); }
+.edge { position: absolute; top: 10cqw; bottom: 26cqw; max-height: 170cqw; width: 10cqw; display: grid; grid-template-columns: 1fr auto 1fr; writing-mode: vertical-rl; rotate: 180deg; align-items: center; font-size: 3.6cqw; line-height: 10cqw; white-space: nowrap; }
+.edge span:first-child { justify-self: start; }
+.edge span:last-child { justify-self: end; }
+.edge.left { left: 0; }
+.edge.right { right: 0; }
+/* Хөгжмийн товчноос зай авна. */
+.edge.right span:last-child { margin-inline-end: 8cqw; }
+
+/* Хоёр зураг, өгүүлбэр */
+.twin .layer { justify-content: center; gap: 5cqw; padding: 8cqw 12cqw; }
+.pair { display: grid; grid-template-rows: 1fr 1fr; gap: 4cqw; width: 67cqw; flex: 0 1 138cqw; min-height: 0; }
+.pair img { min-height: 0; border-radius: 1.5cqw; }
+.twin .caps { margin-top: 3cqw; color: #15122e; }
+.quote { font-size: 4.1cqw; line-height: 1.5; color: #555; text-wrap: balance; }
+
+/* Урсах зураас */
+.ribbon { background: #3a352f; color: #fff; }
+.ribbon .shade { background: rgb(30 26 22 / 0.36); }
+.strokes { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.middle { margin: auto 0; padding: 18cqw 6cqw 0; display: grid; gap: 2.4cqw; }
+
+/* Нуман хүрээ */
+.arch { background: color-mix(in srgb, var(--wash) 24%, #f7f4f1); color: #3d3a36; }
+.arch .layer { justify-content: center; gap: 9cqw; padding: 8cqw 6cqw; }
+.dome { width: 88cqw; flex: 0 1 131cqw; min-height: 0; overflow: hidden; border-radius: 44cqw 44cqw 0 0; }
+.window .layer { justify-content: center; gap: 8cqw; padding: 8cqw 6cqw; }
+.window .hand { color: #222; }
+
+/* Намуун */
+.calm { background: color-mix(in srgb, var(--wash) 20%, #fff); color: #30343a; }
+.calm .layer { justify-content: center; gap: 13cqw; padding: 9cqw 8cqw; }
+/* "&" нь зургийн голд яг таарч, нэрс хоёр талд нь адил зайтай. */
+.spread { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 8cqw; width: 100%; }
+.spread span:first-child { text-align: right; }
+.spread span:last-child { text-align: left; }
+.spread span:only-child { grid-column: 1 / -1; text-align: center; }
+.spread i { font-family: var(--hand); font-size-adjust: var(--head-fit); font-style: normal; font-size: 1.05em; }
+.tall { width: 84cqw; flex: 0 1 126cqw; min-height: 0; overflow: hidden; border-radius: 2cqw; box-shadow: 0 1.5cqw 3cqw rgb(0 0 0 / 0.14); }
+.dash { display: inline-flex; align-items: center; gap: 4cqw; }
+.dash i { width: 8cqw; height: 0.3cqw; background: currentColor; }
+
+/* Нэг шугам */
+.ruled .layer { padding: 15cqw 4cqw 3cqw; }
+.ruled hr { width: 100%; margin: 15cqw 0 4cqw; border: 0; border-top: 0.32cqw solid #222; }
+.base { width: 100%; flex: 1; min-height: 0; margin-top: 9cqw; }
+
+/* Захидал */
+.letter { background: linear-gradient(180deg, color-mix(in srgb, var(--wash) 42%, #fff), color-mix(in srgb, var(--wash) 22%, #fff) 60%, color-mix(in srgb, var(--wash) 50%, #fff)); }
+.letter .layer { padding: 8cqw 5.3cqw 3cqw; }
+.sheet { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8cqw; padding: 8cqw 6cqw; border-radius: 1.8cqw; background: #fff; box-shadow: 0 0.6cqw 2cqw rgb(0 0 0 / 0.08); }
+.letter .thin { color: #111; }
+.letter .tall { width: 78cqw; flex-basis: 104cqw; box-shadow: none; }
+.letter .small + .small { font-size: 3.8cqw; }
+
+/* Зөвхөн нэр */
+.plain { background: color-mix(in srgb, color-mix(in srgb, var(--deep) 27%, var(--wash)) 80%, #8f8f84); color: #fff; }
+.plain .layer { justify-content: space-between; padding: min(33cqw, 15cqh) 8cqw min(32cqw, 14.8cqh); }
+.stack { flex: 0 1 98cqw; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 300; line-height: 1.3; }
+.stack span { font-size: 8cqw; }
+
+/* Дэлгэц дүүрэн зураг */
+.meadow { background: #22301f; color: #fff; }
+.meadow .shade { background: linear-gradient(180deg, rgb(0 0 0 / 0.32), rgb(0 0 0 / 0.02) 36%, rgb(0 0 0 / 0.02) 66%, rgb(0 0 0 / 0.46)); }
+.meadow .layer { justify-content: space-between; padding: 21cqw 6cqw 19cqw; }
+
+/* Зууван зураг, хоёр талд нь босоо бичиг */
+.round .layer { justify-content: center; gap: 11cqw; padding: 8cqw 0; }
+.oval { position: relative; width: 100%; flex: 0 1 100cqw; min-height: 0; display: grid; justify-items: center; }
+.oval .photo { width: 67cqw; min-height: 0; border-radius: 34cqw; }
+.side { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; width: 10cqw; writing-mode: vertical-rl; white-space: nowrap; font-weight: 400; color: #333; }
+.side.left { left: 3.2cqw; }
+.side.right { right: 3.2cqw; rotate: 180deg; }
+.round .thin { color: #16162a; }
+
+/* Муруй */
+.curve .layer { justify-content: flex-end; }
+.curve .top { position: absolute; inset: 0 0 24cqw; }
+.hill { position: relative; width: 100%; display: grid; align-content: end; gap: 11cqw; min-height: 74cqw; padding: 24cqw 8cqw 15cqw; border-radius: 50cqw 50cqw 0 0; background: color-mix(in srgb, var(--wash) 30%, #fffaf5); }
+.hill .small { font-size: 4.3cqw; font-weight: 420; }
+.hill > .small:first-child:not(:nth-last-child(2)) { margin-bottom: -8cqw; }
+
+/* Том гар бичмэл */
+.script { background: #5d5550; color: #fff; }
+.script .shade { background: linear-gradient(180deg, rgb(40 32 30 / 0.5), rgb(40 32 30 / 0.12) 48%, rgb(40 32 30 / 0.6)); }
+.script .layer { justify-content: space-between; padding: 24cqw 6cqw 18cqw; }
+
+/* Зураг, үг */
+.half .top { position: relative; width: 100%; flex: 1; min-height: 0; color: #fff; isolation: isolate; }
+.half .top .photo { position: absolute; inset: 0; z-index: -1; }
+.half .top .shade { z-index: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0) 42%); }
+.half .top .caps { position: absolute; top: 13cqw; left: 0; right: 0; }
+.words { display: grid; gap: 5cqw; padding: 9cqw 8cqw 11cqw; font-size: 4.3cqw; line-height: 1.75; }
+
+/* Зурагт хуудас */
+.poster { background: #37536b; color: #fff; }
+.poster .shade { background: linear-gradient(180deg, rgb(10 25 40 / 0.4), rgb(10 25 40 / 0) 30%, rgb(10 25 40 / 0.05) 55%, rgb(10 25 40 / 0.6)); }
+.poster .layer { justify-content: space-between; padding: 18cqw 9cqw 13cqw; }
+.poster .layer > * { width: 100%; }
+.ends { display: flex; justify-content: space-between; gap: 4cqw; font-size: 4cqw; font-weight: 420; }
+.poster .thin + .ends { margin-top: 6cqw; }
+
+/* Гар зурмал */
+.sketch { font-family: var(--head); font-size-adjust: var(--head-fit); color: #111; }
+.sketch .layer, .scissors .layer, .balloons .layer { justify-content: center; gap: 8cqw; padding: 9cqw 7cqw; font-weight: 340; }
+.taped { position: relative; width: 78cqw; padding: 7cqw 5cqw 6cqw; border: 1.1cqw solid #111; border-radius: 1.4cqw 0.6cqw 1.8cqw 0.8cqw; line-height: 1.3; font-weight: 400; }
+.taped::before { content: ""; position: absolute; top: -6cqw; left: 45%; width: 6.4cqw; height: 9.6cqw; rotate: 5deg; background: #9a9a9a; border: 0.6cqw solid #111; }
+.doodle { display: block; width: 100%; margin: 3cqw 0; }
+.note { font-size: 4.3cqw; line-height: 1.7; font-weight: 340; }
+
+/* Торгон хадаг */
+.silk { background: linear-gradient(180deg, #f6fafc, #dbe8f1); color: #17324a; }
+.silk .layer { justify-content: space-between; padding: 17cqw 8cqw 15cqw; }
+
+/* Өлзий хээ */
+.knot { --ground: color-mix(in srgb, var(--deep) 74%, #1c1414); background: var(--ground); color: #efcf8d; }
+.border { position: absolute; inset: 4.5cqw; border: 0.45cqw solid #d9ac5c; outline: 0.25cqw solid #d9ac5c; outline-offset: -2cqw; }
+.knot .layer { justify-content: center; gap: 10cqw; padding: 14cqw 11cqw; }
+.ulzii { width: 50cqw; color: #e3b765; }
+
+/* Бөмбөлөг, цас, хайч */
+.balloons { background: linear-gradient(180deg, color-mix(in srgb, var(--wash) 30%, #fff), #fffdf8); font-family: var(--head); font-size-adjust: var(--head-fit); color: #22303c; }
+.bunch { width: 82cqw; flex: 0 1 112cqw; min-height: 0; }
+.big { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 380; line-height: 1.25; white-space: pre-line; }
+.snowfall { background: #1b2c45; color: #fff; }
+.snowfall .layer { justify-content: space-between; padding: 24cqw 7cqw 15cqw; }
+.snowfall .thin { margin-top: 6cqw; }
+.scissors { background: color-mix(in srgb, var(--wash) 15%, #fffaf0); font-family: var(--head); font-size-adjust: var(--head-fit); color: #2c2520; }
+.scissors .doodle { width: 86cqw; margin: 0; }

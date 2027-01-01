@@ -12,7 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".open-next/**",
+    ".wrangler/**",
   ]),
+  // Зургийг хөтөч дээр урьдчилж багасгадаг тул next/image хэрэггүй.
+  { rules: { "@next/next/no-img-element": "off" } },
 ]);
 
 export default eslintConfig;
