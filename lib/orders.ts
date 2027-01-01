@@ -145,6 +145,26 @@ async function verifyPayment(order: Order): Promise<boolean> {
   return result.paid;
 }
 
+/** Энэ хугацаанд төлбөрийн хуудсаа нээсэн захиалгыг цаг тутам лавлана. Түүнээс хойш устгахын өмнө л дахин шалгана. */
+const WAITING_MS = 2 * 86400_000;
+
+/** QPay-ийн мэдэгдэл ирээгүй, захиалагч ч хуудсаа хаачихсан байж болно. Төлсөн бол урилгыг нь нээнэ. */
+export async function settleWaiting(now = Date.now()): Promise<number> {
+  const { DB } = await getEnv();
+  const { results } = await DB.prepare("SELECT * FROM orders WHERE status = 'pending' AND invoice_id <> '' AND last_check_at > ? ORDER BY last_check_at DESC LIMIT 20")
+    .bind(now - WAITING_MS)
+    .all<Order>();
+  let paid = 0;
+  for (const order of results) {
+    try {
+      if (await verifyPayment(order)) paid++;
+    } catch (e) {
+      console.error("Төлбөр лавлаж чадсангүй:", order.id, e instanceof Error ? e.message : e);
+    }
+  }
+  return paid;
+}
+
 /** Устгахын өмнө: төлөөгүйг нь QPay-ээс дахин лавлаж, QR-ыг нь хүчингүй болгоно. false = төлчихсөн байсан. */
 export async function settleUnpaid(order: Order): Promise<boolean> {
   if (order.status === "paid") return false;

@@ -1,6 +1,8 @@
 import { cleanUp } from "@/lib/cleanup";
+import { settleWaiting } from "@/lib/orders";
 
-/** Хугацаа нь дууссан урилгын мэдээллийг устгана. Цаг тутам worker.ts дуудна, гаднаас хандах боломжгүй. */
+/** Мэдэгдэл нь ирээгүй төлбөрийг нөхөж бүртгээд, хугацаа нь дууссан урилгын мэдээллийг устгана. Цаг тутам worker.ts дуудна, гаднаас хандах боломжгүй. */
 export async function POST() {
-  return Response.json(await cleanUp());
+  const paid = await settleWaiting();
+  return Response.json({ paid, ...(await cleanUp()) });
 }

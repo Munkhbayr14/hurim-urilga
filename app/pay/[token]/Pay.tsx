@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { api, errorText } from "@/lib/client";
 import type { BankLink } from "@/lib/qpay";
@@ -18,31 +18,42 @@ type Props = {
   mock: boolean;
 };
 
-const TILE = "min-h-14 items-center gap-2 rounded-md border border-line bg-paper p-2 text-[14px] leading-snug max-[340px]:text-[13px] sm:gap-3 sm:text-[15px]";
+/** Дарснаас хойш хуудас ийм удаан нээлттэй хэвээр байвал апп нь нээгдээгүй гэж үзнэ. */
+const APP_OPENS_MS = 2500;
 
-/** QPay-ээр төлж болох банк, апп. Утсан дээр дарахад апп нь нээгдэнэ. Компьютерт тийм апп байхгүй тул зөвхөн аль аппаар уншуулж болохыг харуулна. */
+/** QPay-ээр төлж болох банкны апп-ууд. Дүрс дээр нь дарахад апп нь төлбөрийн мэдээлэлтэйгээ нээгдэнэ. */
 function Banks({ links }: { links: BankLink[] }) {
+  const [stuck, setStuck] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const left = () => { if (document.hidden) clearTimeout(timer.current); };
+    document.addEventListener("visibilitychange", left);
+    return () => {
+      clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", left);
+    };
+  }, []);
+  const opening = () => {
+    setStuck(false);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setStuck(!document.hidden), APP_OPENS_MS);
+  };
   return (
-    <section className="mt-10 pointer-fine:order-last">
-      <h2 className="text-lg font-medium pointer-fine:hidden">Банкны аппаа сонгоно уу</h2>
-      <h2 className="hidden text-lg font-medium pointer-fine:block">Эдгээрийн аль ч аппаар уншуулж болно</h2>
-      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {links.map((b) => {
-          const inside = (
-            <>
-              {b.logo.startsWith("https://") && <img src={b.logo} alt="" width={36} height={36} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="size-9 shrink-0 rounded-md object-cover" />}
-              <span className="min-w-0 wrap-anywhere">{b.description || b.name}</span>
-            </>
-          );
-          return (
-            <li key={b.link} className="grid grid-cols-[minmax(0,1fr)]">
-              <a href={b.link} className={`${TILE} flex pointer-fine:hidden`}>{inside}</a>
-              <span className={`${TILE} hidden pointer-fine:flex`}>{inside}</span>
-            </li>
-          );
-        })}
+    <div>
+      <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
+        {links.map((b) => (
+          <li key={b.link}>
+            <a href={b.link} onClick={opening} className="flex flex-col items-center gap-1.5 rounded-lg text-center text-[12px] leading-tight max-[340px]:text-[11px] transition-transform duration-300 active:scale-95">
+              <span className="size-13 overflow-hidden rounded-[14px] border border-line bg-milk shadow-[0_2px_6px_rgb(90_50_60/0.08)]">
+                {b.logo.startsWith("https://") && <img src={b.logo} alt="" width={52} height={52} onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="size-full object-cover" />}
+              </span>
+              <span className="w-full wrap-break-word">{b.description || b.name}</span>
+            </a>
+          </li>
+        ))}
       </ul>
-    </section>
+      <p role="status" className="sticky bottom-4 mt-4 rounded-xl bg-blush px-4 py-3 text-[15px] shadow-[0_4px_16px_rgb(90_50_60/0.14)] empty:hidden">{stuck ? "Апп нээгдээгүй бол энэ төхөөрөмж дээр суулгаагүй байж магадгүй. Өөр апп сонгох эсвэл QR кодыг утсаараа уншуулна уу." : ""}</p>
+    </div>
   );
 }
 
@@ -51,14 +62,20 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
 
-  // Манай серверээс л асууна. QPay-ийн callback ирмэгц энд харагдана.
+  // Маягтын доод талын товчийг дараад ирдэг тул апп-ууд нь дэлгэцийн гадна үлдэж болно.
+  // Шинэ Chrome дээр scrollTo нь Promise буцаадаг тул effect-ээс буцааж болохгүй.
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  // QPay-ийн мэдэгдэл ирмэгц манай санд харагдана. Мэдэгдэл нь ирээгүй байж болох тул тав дахь удаа бүрдээ QPay-ээс өөрөөс нь асууна.
   useEffect(() => {
     const since = Date.now();
     let timer: ReturnType<typeof setTimeout>;
+    let turn = 0;
     const ask = async () => {
       if (!document.hidden) {
         // Алдаа гарвал дараагийн удаад дахин асууна.
-        const paid = await api<{ paid: boolean }>(`/api/orders/${token}`).then((x) => x.paid, () => false);
+        const order = `/api/orders/${token}`;
+        const paid = await (++turn % 5 ? api<{ paid: boolean }>(order) : api<{ paid: boolean }>(`${order}/check`, "POST")).then((x) => x.paid, () => false);
         if (paid) router.refresh();
       }
       if (!stopped) wait();
@@ -100,31 +117,32 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
 
   return (
     <>
-      <h1 className="text-[22px]">{amount} төлөх</h1>
-      <p className="mt-3 text-lg text-soft">{templateName} загвартай урилга. Захиалгын код: <span className="font-medium text-ink">{code}</span></p>
-      <p className="mt-3 rounded-xl bg-blush px-5 py-4">Төлсний дараа урилгаа засах боломжгүй. Сайтар шалгасан бол төлөөрэй.</p>
-      <Phone token={token} phone={phone} />
-
+      <h1 className="text-[22px]">{templateName} · {amount}</h1>
+      <p className="mt-2 text-soft">{bankLinks.length > 0 ? "Банкныхаа аппыг сонгоод төлнө үү." : "Банкныхаа аппаар QR кодыг уншуулж төлнө үү."} Төлмөгц урилга тань шууд нээгдэнэ.</p>
       {mock && (
-        <div className="mt-8 rounded-xl bg-blush p-5">
+        <div className="mt-6 rounded-xl bg-blush p-5">
           <p className="font-medium">Туршилтын горим. Жинхэнэ мөнгө хасагдахгүй.</p>
           <button type="button" className="btn mt-3" disabled={busy} onClick={() => run("mock")}>Туршилтаар төлөх</button>
         </div>
       )}
 
-      <div className="flex flex-col">
+      <div className={`mt-7 grid items-start gap-8 ${bankLinks.length > 0 ? "md:grid-cols-[minmax(0,1fr)_280px]" : ""}`}>
         {bankLinks.length > 0 && <Banks links={bankLinks} />}
-        <section className="mt-10 grid items-center gap-8 md:grid-cols-[280px_1fr]">
-          <Qr text={qrText} label="QPay төлбөрийн QR код" className="w-full max-w-[280px] rounded-md border border-line" />
-          <div>
-            <h2 className="text-lg font-medium">QR уншуулж төлөх</h2>
-            <p className="mt-2 text-soft">Банкныхаа аппаар энэ кодыг уншуулна уу. Төлмөгц хуудас өөрөө шинэчлэгдэнэ.</p>
-            <button type="button" className="btn btn-quiet mt-5" disabled={busy} onClick={() => run("check")}>
-              {busy ? "Шалгаж байна" : "Төлбөр шалгах"}
-            </button>
-            <p role="status" className="mt-3 min-h-[1.65em]">{note}</p>
-          </div>
+        <section className="flex flex-col items-center rounded-2xl bg-milk p-5 text-center">
+          <Qr text={qrText} label="QPay төлбөрийн QR код" className="w-full max-w-[220px] rounded-xl" />
+          <p className="mt-3 text-[15px] text-soft">Өөр утаснаас QR уншуулж болно</p>
+          <p className="mt-5 flex items-center gap-2 text-[15px] text-soft"><span aria-hidden="true" className="size-2 rounded-full bg-petal motion-safe:animate-pulse" />Төлбөр хүлээж байна</p>
+          <button type="button" className="btn btn-quiet mt-3 w-full" disabled={busy} onClick={() => run("check")}>
+            {busy ? "Шалгаж байна" : "Төлчихсөн, шалгах"}
+          </button>
+          <p role="status" className="mt-3 text-[15px] empty:hidden">{note}</p>
         </section>
+      </div>
+
+      <div className="mt-8 border-t border-line pt-5">
+        <p className="text-soft">Захиалгын код: <span className="font-medium text-ink">{code}</span></p>
+        <Phone token={token} phone={phone} />
+        <p className="mt-3 text-soft">Төлсний дараа урилгаа засах боломжгүй.</p>
       </div>
     </>
   );
