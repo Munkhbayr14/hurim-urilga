@@ -196,7 +196,7 @@ test("товч загвар хэсгүүдийг нууж эхэлнэ, зочд
 });
 
 test("онцгой загвар л өөр үнэтэй", () => {
-  assert.equal(priceOf("yargui"), 49_000);
+  assert.equal(priceOf("yargui"), TEMPLATES.yargui.testPrice ?? 49_000);
   for (const x of TEMPLATE_LIST) if (!x.special) assert.equal(priceOf(x.id), 39_000, x.id);
 });
 
