@@ -24,6 +24,7 @@ import { EFFECTS, MUSIC, type Effect, type BlockId, type InvitationData, type Pe
 import { Area, Choice, Fold, Group, MapLink, PhotoPicker, PhotoSlot, Rows, Select, Text, SongPicker } from "./fields";
 import { Finish } from "./Finish";
 import { musicSrc } from "@/lib/music";
+import { smallPhoto } from "@/lib/photo";
 import { ShareCard } from "@/components/ShareCard";
 import { shareCard } from "@/lib/share";
 import { removePhoto } from "./upload";
@@ -466,7 +467,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                         {d.gallery.map((p, i) => (
                           <li key={p + i}>
-                            <img src={p} alt={`${i + 1}-р зураг`} loading="lazy" className="aspect-square w-full rounded-md object-cover" />
+                            <img src={smallPhoto(p)} alt={`${i + 1}-р зураг`} loading="lazy" className="aspect-square w-full rounded-md object-cover" />
                             <div className="flex justify-between text-[15px]">
                               <button type="button" aria-label={`${i + 1}-р зургийг урагшлуулах`} disabled={i === 0} className="size-11 disabled:opacity-30" onClick={() => moveGallery(i, -1)}>←</button>
                               <button

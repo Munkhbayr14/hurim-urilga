@@ -1,3 +1,4 @@
+import type { R2GetOptions, R2ObjectBody } from "@cloudflare/workers-types";
 import { getEnv } from "./env";
 import type { Order } from "./orders";
 import { shortId } from "./ids";
@@ -68,6 +69,13 @@ export async function saveInvitation(id: string, templateId: TemplateId, data: I
     .bind(templateId, JSON.stringify(data), id, to, from)
     .run();
   return res.meta.changes === 1;
+}
+
+/** Жижиг хувь үүсдэг болохоос өмнө орсон зурагт бүтнийг нь өгнө. */
+export async function readPhoto(key: string, options?: R2GetOptions): Promise<R2ObjectBody | null> {
+  const { PHOTOS } = await getEnv();
+  const photo = await PHOTOS.get(key, options);
+  return photo || !key.endsWith("-s.jpg") ? photo : PHOTOS.get(key.replace("-s.jpg", ".jpg"), options);
 }
 
 /** Урилгад ашиглагдаагүй дууны файлуудыг устгана. keep = урилгын одоогийн дуу. */

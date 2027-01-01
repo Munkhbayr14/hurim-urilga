@@ -1,12 +1,38 @@
 import { api } from "@/lib/client";
 import { isMp3, MAX_SONG_BYTES, SONG_MINUTES } from "@/lib/music";
+import { withoutDetails } from "@/lib/photo";
 import type { SongJob, SongReply } from "./song.worker";
 
-/** Урилга 480px-ээс өргөн харагддаггүй тул 1600px нь хамгийн нарийн дэлгэцтэй утсанд ч хангалттай. */
-const MAX_SIDE = 1600;
-const PHOTO_BYTES = 500_000;
+/** Утасны 12 мегапикселийн зураг (4032×3024) нягтаршлаа огт алдахгүй. iPhone үүнээс том зургийг боловсруулж чаддаггүй. */
+const FULL_SIDE = 4096;
+const FULL_BYTES = 2_500_000;
+/** Хуудасны дундах зураг 480px-ээс өргөн харагддаггүй: богино тал нь 1600px бол хамгийн нарийн дэлгэц дээр ч бүдгэрэхгүй. */
+const SMALL_SIDE = 1600;
+/** WhatsApp үүнээс том зургийг линкийн карт дээр гаргадаггүй. */
+const SMALL_BYTES = 600_000;
 
-/** Утасны том зургийг 1600px, 500 КБ орчимд багтааж JPEG болгоод илгээнэ. */
+/** Хэмжээнд нь багтах хамгийн өндөр чанараар JPEG болгоно. Сүүлчийнхээс доош буулгахгүй: нүдэнд мэдэгдэж эхэлнэ. */
+async function draw(img: HTMLImageElement, scale: number, maxBytes: number, qualities: number[]): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  let blob: Blob | null = null;
+  for (const quality of qualities) {
+    blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
+    if (!blob || blob.size <= maxBytes) break;
+  }
+  // iPhone том зургийн санах ойг өөрөө удаан суллдаг: олон зураг дараалан оруулахад дүүрнэ.
+  canvas.width = canvas.height = 0;
+  if (!blob) throw new Error("Зургийг боловсруулж чадсангүй. Өөр зураг сонгоно уу.");
+  return blob;
+}
+
+/** Зургийн нягтаршлыг хэвээр үлдээж, зөвхөн файлын хэмжээг багасгаад жижиг хувьтай нь хамт илгээнэ. */
 export async function uploadPhoto(token: string, file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -15,21 +41,13 @@ export async function uploadPhoto(token: string, file: File): Promise<string> {
     await img.decode().catch(() => {
       throw new Error(`“${file.name}” файлыг нээж чадсангүй. JPG эсвэл PNG зураг сонгоно уу.`);
     });
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    let blob: Blob | null = null;
-    for (const quality of [0.82, 0.74, 0.66, 0.56]) {
-      blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
-      if (!blob || blob.size <= PHOTO_BYTES) break;
-    }
-    if (!blob) throw new Error("Зургийг боловсруулж чадсангүй. Өөр зураг сонгоно уу.");
-    return (await api<{ path: string }>(`/api/invitations/${token}/photos`, "POST", blob)).path;
+    const long = Math.max(img.naturalWidth, img.naturalHeight);
+    const short = Math.min(img.naturalWidth, img.naturalHeight);
+    // Багтаж байгаа JPEG-ийг дахин шахахгүй: шахах бүрд чанар нь буурна.
+    const same = long <= FULL_SIDE && file.size <= FULL_BYTES ? withoutDetails(new Uint8Array(await file.arrayBuffer())) : null;
+    const full = same ? new Blob(same) : await draw(img, Math.min(1, FULL_SIDE / long), Math.min(FULL_BYTES, file.size), [0.9, 0.86, 0.82]);
+    const small = await draw(img, Math.min(1, SMALL_SIDE / short, FULL_SIDE / long), SMALL_BYTES, [0.86, 0.82, 0.78, 0.74]);
+    return (await api<{ path: string }>(`/api/invitations/${token}/photos?small=${small.size}`, "POST", new Blob([small, full]))).path;
   } finally {
     URL.revokeObjectURL(url);
   }

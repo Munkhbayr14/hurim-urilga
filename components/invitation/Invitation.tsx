@@ -9,6 +9,7 @@ import { insideOf, type FamilyId } from "@/lib/inside";
 import { introStyleOf } from "@/lib/intro";
 import { mapEmbed, mapLink } from "@/lib/map";
 import { musicSrc } from "@/lib/music";
+import { smallPhoto } from "@/lib/photo";
 import { blankSections, sectionTitles } from "@/lib/sections";
 import { TEMPLATES, type Layout, type TemplateId } from "@/lib/templates";
 import { TONES } from "@/lib/tones";
@@ -208,7 +209,7 @@ export function Invitation({
           <p className={s.sign} data-reveal=""><Joined items={hosts.map(({ id, role }, i) => <span key={id}>{c.couple && `${role} `}{names[i]}</span>)} by={s.dot} /></p>
           {d.greetingPhoto && (
             <div className={d.greetingScript.trim() ? s.shaded : undefined}>
-              <img src={d.greetingPhoto} alt="" loading="lazy" className={s.wide} data-reveal="" data-fx="open" />
+              <img src={smallPhoto(d.greetingPhoto)} alt="" loading="lazy" className={s.wide} data-reveal="" data-fx="open" />
               {d.greetingScript.trim() && <PhotoScript text={d.greetingScript} style={introStyleOf(templateId, d.introStyle)} />}
             </div>
           )}
@@ -266,7 +267,7 @@ export function Invitation({
           <div className={s.gap}>
             {profiles.map(({ id, role }) => (
               <div key={id} className={s.profile} data-reveal="" data-fx="card">
-                {d[id].photo && <img src={d[id].photo} alt="" loading="lazy" />}
+                {d[id].photo && <img src={smallPhoto(d[id].photo)} alt="" loading="lazy" />}
                 <p><strong className={s.tint}>{role}</strong> {d[id].name}</p>
                 {d[id].bio.trim() && <p className={`${s.bio} ${s.pre}`}>{d[id].bio}</p>}
                 {direct.get(id) && <Calls to={direct.get(id)!} />}
@@ -283,7 +284,7 @@ export function Invitation({
           <ol className={s.timeline}>
             {moments.map((m, i) => (
               <li key={i} data-reveal="" data-fx="moment">
-                {m.photo && <img src={m.photo} alt="" loading="lazy" />}
+                {m.photo && <img src={smallPhoto(m.photo)} alt="" loading="lazy" />}
                 <div className={s.moment}>
                   {m.date.trim() && <span className={s.pill}>{m.date}</span>}
                   {m.title.trim() && <h3>{m.title}</h3>}
@@ -379,7 +380,7 @@ export function Invitation({
         <Section block="note" tint="w57">
           <Heading title="Мэдээлэл" />
           <div className={s.card} data-reveal="" data-fx="card">
-            {d.notePhoto && <img src={d.notePhoto} alt="" loading="lazy" />}
+            {d.notePhoto && <img src={smallPhoto(d.notePhoto)} alt="" loading="lazy" />}
             {d.noteTitle.trim() && <h3>{d.noteTitle}</h3>}
             <p className={s.pre}>{d.note}</p>
           </div>
@@ -428,7 +429,7 @@ export function Invitation({
             {party.address.trim() && <p className={s.soft}>{party.address}</p>}
           </div>
           {party.text.trim() && <p className={`${s.pre} ${s.partyText}`} data-reveal="">{party.text}</p>}
-          {party.photo && <img src={party.photo} alt="Очих замын бүдүүвч" loading="lazy" className={s.sketch} data-reveal="" data-fx="open" />}
+          {party.photo && <img src={smallPhoto(party.photo)} alt="Очих замын бүдүүвч" loading="lazy" className={s.sketch} data-reveal="" data-fx="open" />}
           {(party.address.trim() || party.venue.trim()) && (
             <a className={`${s.button} ${s.pale}`} style={{ marginTop: 32 }} target="_blank" rel="noreferrer" href={mapLink({ name: party.venue, address: party.address, mapUrl: "" })}>
               <Icon name="pin" size={18} />Зам заалгах
@@ -463,7 +464,7 @@ export function Invitation({
       {empty("ending")}
       {has("ending") && (
         <section data-block="ending" className={s.ending}>
-          {d.endingPhoto && <img src={d.endingPhoto} alt="" loading="lazy" />}
+          {d.endingPhoto && <img src={smallPhoto(d.endingPhoto)} alt="" loading="lazy" />}
           {t.airy && <p className={s.kinName} data-reveal=""><Letters text={names.join(" & ")} /></p>}
           {d.endingText.trim() && <p className={s.pre} data-reveal="">{d.endingText}</p>}
         </section>

@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useId, useRef, us
 import { Icon } from "@/components/invitation/ornaments";
 import { api, errorText } from "@/lib/client";
 import { linkIn, placeOf } from "@/lib/map";
+import { smallPhoto } from "@/lib/photo";
 import type { InvitationData } from "@/lib/types";
 import { safeMapUrl } from "@/lib/validate";
 import { uploadPhoto, uploadSong } from "./upload";
@@ -149,7 +150,7 @@ export function PhotoSlot({ token, label, value, onChange }: { token: string; la
   return (
     <div className="min-w-0">
       <p className="text-[15px] font-medium">{label}</p>
-      {value && <img src={value} alt={label} className="my-2 aspect-[4/3] w-full rounded-md object-cover" />}
+      {value && <img src={smallPhoto(value)} alt={label} className="my-2 aspect-[4/3] w-full rounded-md object-cover" />}
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <PhotoPicker token={token} label={value ? "Солих" : "Зураг сонгох"} onUploaded={onChange} />
         {value && <button type="button" className="min-h-11 text-danger underline underline-offset-4" onClick={() => onChange("")}>Хасах</button>}

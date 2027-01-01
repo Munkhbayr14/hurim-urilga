@@ -12,7 +12,8 @@ import { starterData } from "../lib/sample.ts";
 import { blankSections } from "../lib/sections.ts";
 import { linkIn, mapEmbed, mapLink, placeOf } from "../lib/map.ts";
 import { byteRange, isMp3, musicSrc } from "../lib/music.ts";
-import { jpegSize, shareCard } from "../lib/share.ts";
+import { jpegSize, smallPhoto, withoutDetails } from "../lib/photo.ts";
+import { shareCard } from "../lib/share.ts";
 import { toLatin } from "../lib/latin.ts";
 import { orderCode, secretToken } from "../lib/ids.ts";
 import {
@@ -218,13 +219,13 @@ test("линк илгээхэд гарах карт", () => {
   // Жишээ зураг дээрх хүн зочдод очихгүй.
   assert.equal(card().photo, "/share/wedding.jpg");
   d.gallery = ["/photos/abc/2.jpg"];
-  assert.equal(card().photo, "/photos/abc/2.jpg");
+  assert.equal(card().photo, "/photos/abc/2-s.jpg");
   d.show.gallery = false;
   assert.equal(card().own, false);
   d.coverPhoto = "/photos/abc/1.jpg";
-  assert.equal(card().photo, "/photos/abc/1.jpg");
+  assert.equal(card().photo, "/photos/abc/1-s.jpg");
   d.sharePhoto = "/photos/abc/3.jpg";
-  assert.equal(card().photo, "/photos/abc/3.jpg");
+  assert.equal(card().photo, "/photos/abc/3-s.jpg");
   for (const c of CATEGORY_LIST) assert.deepEqual(jpegSize(readFileSync(new URL(`../public/share/${c.id}.jpg`, import.meta.url))), { width: 1200, height: 630 });
   assert.equal(jpegSize(new Uint8Array([0xff, 0xd8, 0xff])), null);
 });
@@ -306,4 +307,19 @@ test("зочдын жагсаалтыг Excel-д нээгдэх файл бол�
   assert.equal(lines[1], `"Хариу","Бат ""Ах""","Сүйт бүсгүй","Ирнэ","3","'=1+1","2027.08.01 10:00"`);
   assert.equal(lines[2], '"Ерөөл","Сараа","","","","Аз жаргал,\nэрүүл энх","2027.08.01 10:00"');
   assert.ok(!guestsCsv([rsvp], [], false).includes("Сүйт"));
+});
+
+test("зураг: жижиг хувийн хаяг, хавсаргасан мэдээллийг хасах", () => {
+  assert.equal(smallPhoto("/photos/abc/1.jpg"), "/photos/abc/1-s.jpg");
+  assert.equal(smallPhoto("abc/1.jpg"), "abc/1-s.jpg");
+  assert.equal(smallPhoto("/samples/kiss-bw.webp"), "/samples/kiss-bw.webp");
+  assert.equal(smallPhoto(""), "");
+  const part = (marker: number, body: number[]) => [0xff, marker, 0, body.length + 2, ...body];
+  const exif = (turn: number) => part(0xe1, [0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]);
+  const icc = part(0xe2, [1, 2, 3]), table = part(0xdb, [4, 5]), scan = [0xff, 0xda, 0, 2, 9, 9, 0xff, 0xd9];
+  const join = (x: Uint8Array[] | null) => x && x.flatMap((p) => [...p]);
+  assert.deepEqual(join(withoutDetails(new Uint8Array([0xff, 0xd8, ...exif(1), ...icc, ...part(0xfe, [7]), ...table, ...scan]))), [0xff, 0xd8, ...icc, ...table, ...scan]);
+  assert.equal(withoutDetails(new Uint8Array([0xff, 0xd8, ...exif(6), ...table, ...scan])), null);
+  assert.equal(withoutDetails(new Uint8Array([0x89, 0x50, 0x4e, 0x47])), null);
+  assert.equal(withoutDetails(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x50])), null);
 });

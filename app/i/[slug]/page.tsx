@@ -9,8 +9,9 @@ import { getEnv } from "@/lib/env";
 import { handwrite } from "@/lib/handwriting";
 import { introStyleOf } from "@/lib/intro";
 import { SITE_NAME } from "@/lib/config";
-import { listWishes, publishedBySlug } from "@/lib/invitations";
-import { jpegSize, shareCard } from "@/lib/share";
+import { listWishes, publishedBySlug, readPhoto } from "@/lib/invitations";
+import { jpegSize } from "@/lib/photo";
+import { shareCard } from "@/lib/share";
 import { TEMPLATES } from "@/lib/templates";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +21,7 @@ const load = cache(publishedBySlug);
 /** Захиалагчийн оруулсан зургийн хэмжээ. Уншиж чадаагүй ч карт зурагтайгаа гарна. */
 async function photoSize(path: string) {
   if (!path.startsWith("/photos/")) return { width: 1200, height: 630 };
-  const { PHOTOS } = await getEnv();
-  const head = await PHOTOS.get(path.slice("/photos/".length), { range: { offset: 0, length: 16_384 } }).catch(() => null);
+  const head = await readPhoto(path.slice("/photos/".length), { range: { offset: 0, length: 16_384 } }).catch(() => null);
   return head && jpegSize(new Uint8Array(await head.arrayBuffer()));
 }
 

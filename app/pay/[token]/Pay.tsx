@@ -18,20 +18,30 @@ type Props = {
   mock: boolean;
 };
 
-/** Картын төлбөрийн үйлчилгээ холбогдох хүртэлх байр. Картын мэдээлэл огт авахгүй. */
-function CardSoon({ onBack }: { onBack: () => void }) {
+const TILE = "min-h-14 items-center gap-2 rounded-md border border-line bg-paper p-2 text-[14px] leading-snug max-[340px]:text-[13px] sm:gap-3 sm:text-[15px]";
+
+/** QPay-ээр төлж болох банк, апп. Утсан дээр дарахад апп нь нээгдэнэ. Компьютерт тийм апп байхгүй тул зөвхөн аль аппаар уншуулж болохыг харуулна. */
+function Banks({ links }: { links: BankLink[] }) {
   return (
-    <section className="mt-8 grid items-center gap-8 md:grid-cols-[300px_1fr]">
-      <div className="flex aspect-[1.6] max-w-[300px] flex-col justify-between rounded-2xl bg-petal p-6" aria-hidden="true">
-        <span className="h-8 w-11 rounded-md bg-paper/70" />
-        <span className="text-lg tracking-[0.18em] text-[#7a6264]">•••• •••• •••• ••••</span>
-        <span className="flex justify-between text-[13px] text-[#7a6264]"><span>Карт эзэмшигч</span><span>сар / жил</span></span>
-      </div>
-      <div>
-        <h2 className="text-lg font-medium">Картаар төлөх боломж удахгүй нэмэгдэнэ</h2>
-        <p className="mt-2 text-soft">Одоогоор QPay-ээр төлнө үү. Банкныхаа аппаар QR уншуулахад л болно.</p>
-        <button type="button" className="btn mt-5" onClick={onBack}>QPay-ээр төлөх</button>
-      </div>
+    <section className="mt-10 pointer-fine:order-last">
+      <h2 className="text-lg font-medium pointer-fine:hidden">Банкны аппаа сонгоно уу</h2>
+      <h2 className="hidden text-lg font-medium pointer-fine:block">Эдгээрийн аль ч аппаар уншуулж болно</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {links.map((b) => {
+          const inside = (
+            <>
+              {b.logo.startsWith("https://") && <img src={b.logo} alt="" width={36} height={36} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} className="size-9 shrink-0 rounded-md object-cover" />}
+              <span className="min-w-0 wrap-anywhere">{b.description || b.name}</span>
+            </>
+          );
+          return (
+            <li key={b.link} className="grid grid-cols-[minmax(0,1fr)]">
+              <a href={b.link} className={`${TILE} flex pointer-fine:hidden`}>{inside}</a>
+              <span className={`${TILE} hidden pointer-fine:flex`}>{inside}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
@@ -40,7 +50,6 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-  const [way, setWay] = useState<"qpay" | "card">("qpay");
 
   // Манай серверээс л асууна. QPay-ийн callback ирмэгц энд харагдана.
   useEffect(() => {
@@ -96,14 +105,6 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
       <p className="mt-3 rounded-xl bg-blush px-5 py-4">Төлсний дараа урилгаа засах боломжгүй. Сайтар шалгасан бол төлөөрэй.</p>
       <Phone token={token} phone={phone} />
 
-      <div role="group" aria-label="Төлбөрийн хэлбэр" className="mt-8 grid grid-cols-2 gap-1.5 rounded-xl bg-milk p-1.5">
-        {([["qpay", "QPay"], ["card", "Банкны карт"]] as const).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={way === id} onClick={() => setWay(id)} className="min-h-12 cursor-pointer rounded-lg font-medium text-soft aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-[0_2px_5px_rgb(0_0_0/0.09)]">{label}</button>
-        ))}
-      </div>
-
-      {way === "card" && <CardSoon onBack={() => setWay("qpay")} />}
-      <div hidden={way !== "qpay"}>
       {mock && (
         <div className="mt-8 rounded-xl bg-blush p-5">
           <p className="font-medium">Туршилтын горим. Жинхэнэ мөнгө хасагдахгүй.</p>
@@ -111,33 +112,19 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
         </div>
       )}
 
-      {bankLinks.length > 0 && (
-        <section className="mt-10 md:hidden">
-          <h2 className="text-lg font-medium">Банкны аппаа сонгоно уу</h2>
-          <ul className="mt-4 grid grid-cols-2 gap-2">
-            {bankLinks.map((b) => (
-              <li key={b.link}>
-                <a href={b.link} className="flex min-h-14 items-center gap-3 rounded-md border border-line bg-paper p-2 text-[15px]">
-                  {b.logo.startsWith("https://") && <img src={b.logo} alt="" width={36} height={36} className="rounded" />}
-                  {b.description || b.name}
-                </a>
-              </li>
-            ))}
-          </ul>
+      <div className="flex flex-col">
+        {bankLinks.length > 0 && <Banks links={bankLinks} />}
+        <section className="mt-10 grid items-center gap-8 md:grid-cols-[280px_1fr]">
+          <Qr text={qrText} label="QPay төлбөрийн QR код" className="w-full max-w-[280px] rounded-md border border-line" />
+          <div>
+            <h2 className="text-lg font-medium">QR уншуулж төлөх</h2>
+            <p className="mt-2 text-soft">Банкныхаа аппаар энэ кодыг уншуулна уу. Төлмөгц хуудас өөрөө шинэчлэгдэнэ.</p>
+            <button type="button" className="btn btn-quiet mt-5" disabled={busy} onClick={() => run("check")}>
+              {busy ? "Шалгаж байна" : "Төлбөр шалгах"}
+            </button>
+            <p role="status" className="mt-3 min-h-[1.65em]">{note}</p>
+          </div>
         </section>
-      )}
-
-      <section className="mt-10 grid items-center gap-8 md:grid-cols-[280px_1fr]">
-        <Qr text={qrText} label="QPay төлбөрийн QR код" className="w-full max-w-[280px] rounded-md border border-line" />
-        <div>
-          <h2 className="text-lg font-medium">QR уншуулж төлөх</h2>
-          <p className="mt-2 text-soft">Банкныхаа аппаар энэ кодыг уншуулна уу. Төлмөгц хуудас өөрөө шинэчлэгдэнэ.</p>
-          <button type="button" className="btn btn-quiet mt-5" disabled={busy} onClick={() => run("check")}>
-            {busy ? "Шалгаж байна" : "Төлбөр шалгах"}
-          </button>
-          <p role="status" className="mt-3 min-h-[1.65em]">{note}</p>
-        </div>
-      </section>
       </div>
     </>
   );

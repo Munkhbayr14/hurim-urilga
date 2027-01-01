@@ -1,14 +1,29 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { smallPhoto } from "@/lib/photo";
 import s from "./invitation.module.css";
 
 const Chevron = ({ d }: { d: string }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
+/** Жижиг хувь нь цомгоос аль хэдийн татагдсан тул шууд гарна. Нээсэн зургийн бүтэн нягтаршилтай нь ирмэгц чимээгүй солигдоно. */
+function Sharp({ src, alt, now }: { src: string; alt: string; now: boolean }) {
+  const [full, setFull] = useState("");
+  useEffect(() => {
+    if (!now) return;
+    let gone = false;
+    const img = new Image();
+    img.src = src;
+    img.decode().then(() => { if (!gone) setFull(src); }, () => {});
+    return () => { gone = true; };
+  }, [src, now]);
+  return <img src={now && full === src ? src : smallPhoto(src)} alt={alt} draggable={false} />;
+}
+
 /** Зураг томруулж үзэх цагаан цонх. Хуруугаар, сумаар, гарын товчоор гүйлгэнэ. */
-export function Lightbox({ photos, index, onIndex, dialog }: { photos: string[]; index: number; onIndex: (i: number) => void; dialog: RefObject<HTMLDialogElement | null> }) {
+export function Lightbox({ photos, index, opened, onIndex, dialog }: { photos: string[]; index: number; /** Нэг ч удаа нээгээгүй бол том зургийг татахгүй */ opened: boolean; onIndex: (i: number) => void; dialog: RefObject<HTMLDialogElement | null> }) {
   const reel = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; at: number; moved: number } | null>(null);
   const last = photos.length - 1;
@@ -18,7 +33,7 @@ export function Lightbox({ photos, index, onIndex, dialog }: { photos: string[];
 
   useEffect(() => {
     // Дараагийн зураг ирэхэд хоосон харагдахгүйн тулд хоёр талынхыг нь урьдчилж татна.
-    if (dialog.current?.open) for (const i of [at - 2, at + 2]) if (photos[i]) new Image().src = photos[i];
+    if (dialog.current?.open) for (const i of [at - 2, at + 2]) if (photos[i]) new Image().src = smallPhoto(photos[i]);
   }, [at, photos, dialog]);
 
   function release(e: PointerEvent) {
@@ -66,7 +81,7 @@ export function Lightbox({ photos, index, onIndex, dialog }: { photos: string[];
           <div ref={reel} className={s.reel} style={{ translate: `calc(${-at * 100}% + var(--drag, 0px))` }}>
             {photos.map((src, i) => (
               <div key={src + i} data-now={i === at || undefined}>
-                {Math.abs(i - at) <= 1 && <img src={src} alt={`${i + 1}-р зураг`} draggable={false} />}
+                {Math.abs(i - at) <= 1 && <Sharp src={src} alt={`${i + 1}-р зураг`} now={opened && i === at} />}
               </div>
             ))}
           </div>

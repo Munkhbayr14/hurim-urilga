@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { flushSync } from "react-dom";
 import { daysLeft, startsAt, timeAgoDate } from "@/lib/date";
 import type { GalleryId } from "@/lib/inside";
+import { smallPhoto } from "@/lib/photo";
 import type { Wish } from "@/lib/types";
 import s from "./invitation.module.css";
 import { growFrom, Lightbox } from "./Lightbox";
@@ -180,7 +181,7 @@ function Slider({ photos, look, onOpen }: { photos: string[]; look: Exclude<Gall
         }}
       >
         {photos.map((src, i) => (
-          <button key={src + i} type="button" aria-label={`${i + 1}-р зургийг томруулах`} onClick={(e) => onOpen(i, e.currentTarget)}><img src={src} alt="" loading="lazy" /></button>
+          <button key={src + i} type="button" aria-label={`${i + 1}-р зургийг томруулах`} onClick={(e) => onOpen(i, e.currentTarget)}><img src={smallPhoto(src)} alt="" loading="lazy" /></button>
         ))}
       </div>
       {photos.length > 1 && (look.endsWith("dots") ? (
@@ -204,8 +205,12 @@ export function Gallery({ photos, look }: { photos: string[]; look: GalleryId })
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const [all, setAll] = useState(false);
+  const [opened, setOpened] = useState(false);
   const open = (i: number, thumb: Element) => {
-    flushSync(() => setIndex(i));
+    flushSync(() => {
+      setIndex(i);
+      setOpened(true);
+    });
     dialog.current?.showModal();
     if (dialog.current) growFrom(thumb, dialog.current);
   };
@@ -215,7 +220,7 @@ export function Gallery({ photos, look }: { photos: string[]; look: GalleryId })
         <>
           <div className={s.gallery} data-reveal="" data-fx="tiles">
             {(all ? photos : photos.slice(0, FIRST_PHOTOS)).map((src, i) => (
-              <button key={src + i} type="button" aria-label={`${i + 1}-р зургийг томруулах`} onClick={(e) => open(i, e.currentTarget)}><img src={src} alt="" loading="lazy" /></button>
+              <button key={src + i} type="button" aria-label={`${i + 1}-р зургийг томруулах`} onClick={(e) => open(i, e.currentTarget)}><img src={smallPhoto(src)} alt="" loading="lazy" /></button>
             ))}
           </div>
           {!all && photos.length > FIRST_PHOTOS && (
@@ -225,7 +230,7 @@ export function Gallery({ photos, look }: { photos: string[]; look: GalleryId })
       ) : (
         <div data-reveal="" data-fx="side"><Slider photos={photos} look={look} onOpen={open} /></div>
       )}
-      <Lightbox photos={photos} index={index} onIndex={setIndex} dialog={dialog} />
+      <Lightbox photos={photos} index={index} opened={opened} onIndex={setIndex} dialog={dialog} />
     </>
   );
 }
