@@ -15,6 +15,7 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@opennextjs/cloudflare": "^1.21.2",
     "framer-motion": "^15.0.4",
     "next": "16.5.3",

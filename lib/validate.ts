@@ -1,8 +1,10 @@
 import { MAX_GALLERY } from "./config.ts";
 import { CATEGORIES, type Category } from "./categories.ts";
+import { isClosed } from "./date.ts";
 import { isFontId } from "./fonts.ts";
 import { FAMILIES, GALLERIES, MARKS, type FamilyId, type GalleryId, type MarkId } from "./inside.ts";
 import { INTROS, type IntroStyle } from "./intro.ts";
+import { isPin, placeOf } from "./map.ts";
 import { isToneId } from "./tones.ts";
 import { EFFECTS, MUSIC, SECTIONS, type Effect, type InvitationData, type MusicId, type OrderDetails, type SectionId } from "./types.ts";
 
@@ -71,6 +73,10 @@ export function safeMapUrl(v: unknown): string {
 const oneOf = <K extends string, F>(options: Record<K, unknown>, v: unknown, fallback: F): K | F =>
   typeof v === "string" && Object.hasOwn(options, v) ? (v as K) : fallback;
 
+/** Зөвхөн тухайн урилгын өөрийн дуу. */
+const songPath = (v: unknown, invitationId: string): string =>
+  typeof v === "string" && /^\/songs\/([a-z0-9]+)\/[a-z0-9]+\.mp3$/.exec(v)?.[1] === invitationId ? v : "";
+
 /** Зөвхөн жишээ зураг эсвэл тухайн урилгын өөрийн зураг. */
 export function photoPath(v: unknown, invitationId: string): string {
   if (typeof v !== "string") return "";
@@ -96,9 +102,11 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
     };
   };
   const venue = obj(d.venue);
+  const mapUrl = safeMapUrl(venue.mapUrl);
   const reception = obj(d.reception);
   const show = obj(d.show);
   const inside = obj(d.inside);
+  const song = songPath(d.song, invitationId);
   return {
     groom: person(d.groom),
     bride: person(d.bride),
@@ -110,7 +118,9 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
       gallery: oneOf<GalleryId, "">(GALLERIES, inside.gallery, ""),
     },
     effect: oneOf<Effect, Effect>(EFFECTS, d.effect, "none"),
-    music: oneOf<MusicId, "">(MUSIC, d.music, ""),
+    music: d.music === "own" ? (song ? "own" : "") : oneOf<MusicId, "">(MUSIC, d.music, ""),
+    song,
+    songName: song && text(d.songName, 80),
     introStyle: oneOf<IntroStyle, "">(INTROS, d.introStyle, ""),
     intro: text(d.intro, 40, true),
     date: isDate(d.date) ? d.date : "",
@@ -119,7 +129,8 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
       name: text(venue.name, 80),
       hall: text(venue.hall, 80),
       address: text(venue.address, 200),
-      mapUrl: safeMapUrl(venue.mapUrl),
+      mapUrl,
+      pin: mapUrl && isPin(venue.pin) ? venue.pin : placeOf(mapUrl).pin,
     },
     directions: list(d.directions, 6, (o) => ({ title: text(o.title, 40), text: text(o.text, 300, true) })),
     coverLine: text(d.coverLine, 60, true),
@@ -127,6 +138,7 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
     greeting: text(d.greeting, 1200, true),
     coverPhoto: photoPath(d.coverPhoto, invitationId),
     secondPhoto: photoPath(d.secondPhoto, invitationId),
+    sharePhoto: photoPath(d.sharePhoto, invitationId),
     // Өмнө нь энэ хоёр нэг зураг байсан.
     greetingPhoto: photoPath(d.greetingPhoto ?? d.secondPhoto, invitationId),
     greetingScript: text(d.greetingScript, 40, true),
@@ -203,6 +215,7 @@ export function missingFields(d: InvitationData, c: Category): { group: "cover" 
   if (!d.groom.name.trim()) missing.push({ group: "cover", label: c.couple ? `${c.hosts[0]}: нэр` : c.nameLabel });
   if (c.couple && !d.bride.name.trim()) missing.push({ group: "cover", label: `${c.hosts[1]}: нэр` });
   if (!d.date) missing.push({ group: "cover", label: c.day });
+  else if (isClosed(d)) missing.push({ group: "cover", label: `${c.day}: өнгөрсөн огноо` });
   if (!d.time) missing.push({ group: "cover", label: "Эхлэх цаг" });
   if (!d.venue.name.trim()) missing.push({ group: "map", label: c.place });
   return missing;

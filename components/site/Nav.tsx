@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Icon } from "@/components/invitation/ornaments";
 import { CATEGORY_LIST, type CategoryId } from "@/lib/categories";
-import { formatMnt, PRICE_MNT } from "@/lib/config";
 import { Sparkles } from "./Sparkles";
 
 const PAGES = [
@@ -22,7 +21,7 @@ const LEADS: Record<CategoryId, string> = {
   hair: "Даахь үргээх ёслолд урихад",
 };
 const EVENTS = CATEGORY_LIST.map((c) => ({ href: `/${c.path}`, label: c.name, lead: LEADS[c.id] }));
-const STEPS = ["Загвараа сонгоно", "Зураг, үгээ оруулж урилгаа засна", `Таалагдвал ${formatMnt(PRICE_MNT)} төлж, линкээр илгээнэ`];
+const STEPS = ["Загвараа сонгоно", "Зураг, үгээ оруулж урилгаа засна", "Таалагдвал төлбөрөө төлж, линкээ илгээнэ"];
 
 /** Өргөн дэлгэц дээрх ил цэс. */
 export function Nav() {

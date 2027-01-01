@@ -3,16 +3,17 @@
   --ink: #111;
   --body: #4a4a4a;
   --soft: #666;
-  --head: var(--font-cute);
-  --head-fit: none;
-  --body: var(--font-text);
-  --body-fit: none;
+  --head: var(--font-raleway);
+  --head-fit: 0.49;
+  --body: var(--font-raleway);
+  --body-fit: 0.49;
+  --slant: italic;
   position: relative;
   background: #fff;
   color: var(--ink);
   font-family: var(--body);
   font-size-adjust: var(--body-fit);
-  font-weight: 330;
+  font-weight: 380;
   font-size: 14.6px;
   line-height: 1.5;
   font-variant-numeric: lining-nums;
@@ -136,7 +137,7 @@
 /* Урилгын үг */
 .greeting { padding: 56px 0 0; text-align: center; }
 .mark { display: block; width: 140px; margin: 0 auto 44px; color: var(--main); overflow: visible; }
-.root .greeting h2 { margin-bottom: 28px; padding: 0 32px; font-family: var(--head); font-size-adjust: var(--head-fit); font-size: 17px; font-weight: 340; }
+.root .greeting h2 { font-style: var(--slant); margin-bottom: 28px; padding: 0 32px; font-family: var(--head); font-size-adjust: var(--head-fit); font-size: 17px; font-weight: 340; }
 .root .greeting .words { padding: 0 32px; line-height: 28.8px; color: var(--body); }
 .sign { font-weight: 430; }
 /* Нэрсийн завсрын тэмдэг: ornaments.tsx-ийн Joined */
@@ -177,7 +178,7 @@
 
 /* Хоёр гэр бүл */
 .pill { max-width: 100%; display: inline-block; padding: 3px 14px; border-radius: 99px; background: var(--button); color: #fff; font-weight: 430; letter-spacing: 0.03em; }
-.root .side .name { margin-top: 24px; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 340; font-size: 17px; }
+.root .side .name { font-style: var(--slant); margin-top: 24px; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 340; font-size: 17px; }
 .root .side .latin { margin-top: 3px; font-size: 11px; letter-spacing: 0.14em; padding-left: 0.14em; color: var(--soft); text-transform: uppercase; }
 .root .side .parents { margin-top: 32px; font-weight: 430; letter-spacing: 0.03em; }
 .kin { display: grid; gap: 14px; letter-spacing: 0.03em; }
@@ -377,6 +378,138 @@
 .maker { padding-top: 40px !important; text-align: center; }
 .maker a { font-family: var(--head); font-size-adjust: var(--head-fit); font-size: 15px; color: var(--soft); text-decoration: none; }
 
+/* Гэр бүл: голдоо, хооронд нь зүрх */
+.joined { display: grid; justify-items: center; gap: 5px; }
+.joined + .joined { margin-top: 20px; }
+.joined p:not(.role, .kinName) { font-size: 13.4px; color: var(--soft); }
+.link { width: 20px; height: 14px; margin-bottom: 18px; background-color: var(--main); opacity: 0.6; }
+.role { font-size: 13.6px; color: var(--deep); }
+.root .kinName { font-family: var(--head); font-size-adjust: var(--head-fit); font-style: var(--slant); font-weight: 310; font-size: 23px; line-height: 1.35; color: var(--deep); overflow-wrap: anywhere; }
+
+/* Зөөлөн загвар (Template.airy): бүх хэсэг нэг цагаан цаасан дээр, нарийн налуу бичиг, дэлбээ бүх хуудсаар унана */
+.airy { --sheet: color-mix(in srgb, var(--t8) 30%, #fff); --rim: color-mix(in srgb, var(--t57) 46%, #fff); background: var(--sheet); font-weight: 400; isolation: isolate; }
+.drifting { position: sticky; top: 0; z-index: 3; height: 0; pointer-events: none; }
+.drifting canvas { height: var(--cover-h, 100svh); }
+.airy :is(.w0, .w1, .w8, .w20, .w57, .ending, .share) { background: none; }
+.airy .section { padding: 52px 28px; }
+.gleam { display: block; width: 140px; margin: 0 auto 26px; color: var(--main); overflow: visible; }
+.airy.root .title, .airy.root section h2 { font-family: var(--body); font-size-adjust: var(--body-fit); font-weight: 560; font-size: 13.4px; letter-spacing: 0.2em; margin-right: -0.2em; color: var(--deep); }
+.airy.root .greeting h2 { margin: 0 0 22px; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 320; font-size: 19px; letter-spacing: 0; }
+.airy.root .greeting .words { padding: 0 30px; line-height: 2.05; }
+.airy .lead { margin-top: 22px !important; }
+.airy .gap { margin-top: 30px !important; }
+.airy .gallery { gap: 4px; padding: 0 16px; }
+.airy .more { display: block; margin-top: 20px; padding: 9px 26px; border: 1px solid var(--rim); border-radius: 99px; color: var(--deep); }
+.airy .more svg { display: none; }
+.airy .day p { margin-top: 8px; font-size: 13.4px; color: var(--soft); }
+.airy .day h2 + p { margin-top: 4px; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 280; font-size: 44px; line-height: 1.25; color: var(--deep); }
+.airy .calendar { margin-top: 10px; padding: 14px 0 20px; row-gap: 0; border: 0; }
+.airy .month { display: none; }
+.airy .calendar .dow { height: 40px; font-size: 12.6px; color: var(--soft); }
+.airy .calendar :is(.sat, .sun) { color: var(--button); }
+.airy .countdown { gap: 0; margin-top: 8px; }
+.airy .countdown div { position: relative; padding: 8px 2px; background: none; box-shadow: none; }
+.airy .countdown div + div::before { content: ":"; position: absolute; left: -2px; top: 8px; font-size: 18px; color: var(--t57); }
+.airy .countdown strong { font-weight: 280; font-size: 27px; color: var(--deep); }
+.airy .countdown span { margin-top: 6px; }
+.airy .left { margin-top: 26px !important; font-style: var(--slant); }
+.airy [data-block="map"] { padding-top: 32px !important; }
+.airy .mapBox { margin: 26px 24px 0; overflow: hidden; border: 1px solid var(--rim); border-radius: 16px; box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--deep) 70%, transparent); }
+.airy .mapLink { background: color-mix(in srgb, var(--deep) 88%, transparent); }
+.airy .ways { padding-bottom: 32px !important; }
+.airy .ways li + li { border-color: var(--rim); }
+.airy [data-block="about"] .gap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.airy .profile { margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow-wrap: anywhere; }
+.airy .profile:only-child { grid-column: 1 / -1; }
+.airy .profile:only-child img { width: 60%; margin-inline: auto; }
+.airy .profile img { margin-bottom: 14px; border-radius: 5px; box-shadow: none; object-position: 50% 20%; filter: saturate(0.85); }
+.airy .profile strong { display: block; font-weight: 400; font-size: 13.4px; }
+.airy .profile > p:first-of-type { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 320; font-size: 18px; line-height: 1.5; color: var(--deep); }
+.airy .profile .bio { margin-top: 8px !important; font-size: 13.4px; }
+.airy .profile .calls { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.airy .profile .calls a { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rim); border-radius: 50%; background: var(--t8); color: var(--deep); }
+.airy [data-block="gifts"] svg { display: none !important; }
+.bank { position: relative; margin-top: 12px; padding: 16px 104px 16px 18px; border: 1px solid var(--rim); border-radius: 12px; background: #fff; text-align: left; font-size: 13px; overflow-wrap: anywhere; }
+.bank .number { margin: 4px 0 1px; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 340; font-size: 16.5px; letter-spacing: 0.02em; color: var(--deep); }
+.bank button { position: absolute; top: 50%; right: 14px; translate: 0 -50%; min-height: 44px; padding: 6px 16px; border: 1px solid var(--rim); border-radius: 99px; background: var(--t8); color: var(--deep); font-size: 13px; }
+.airy .wishes { margin-top: 28px !important; }
+.airy :is(.wishes li, .card, .answer) { border: 1px solid var(--rim); border-radius: 18px; background: #fff; box-shadow: 0 16px 34px -30px color-mix(in srgb, var(--deep) 70%, transparent); }
+.airy .wishes li { padding: 18px; }
+.airy .answer hr { border-color: var(--rim); }
+.airy .couple { font-family: var(--head); font-size-adjust: var(--head-fit); font-style: var(--slant); font-size: 18px; color: var(--deep); }
+.airy .button { border-radius: 99px; background: var(--t20); color: var(--deep) !important; }
+.airy .pale { background: #fff; box-shadow: inset 0 0 0 1px var(--rim); }
+.airy .ending { padding-bottom: 20px; color: var(--ink); }
+.airy .ending img { aspect-ratio: 5 / 4; object-position: 50% 25%; }
+.airy.root .ending .kinName { padding: 30px 28px 0 !important; }
+.airy.root .ending p:last-child { padding: 16px 36px 40px !important; }
+
+/* Зөөлөн загварын хөдөлгөөн. Утсан дээр гацахгүйн тулд байнгын хөдөлгөөн бүр зөвхөн transform, opacity ашиглана. */
+.airy { --slow: cubic-bezier(0.19, 0.8, 0.22, 1); }
+/* Цаасны ард аажим нүүх нил туяа */
+.aura { position: sticky; top: 0; z-index: -1; height: 0; pointer-events: none; }
+.aura i { position: absolute; width: 125%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--wash) 26%, transparent), transparent); animation: wander 19s ease-in-out infinite alternate; }
+.aura i:first-child { top: -60px; left: -62%; }
+.aura i:last-child { top: 340px; right: -66%; animation-duration: 25s; animation-delay: -9s; }
+@keyframes wander { to { transform: translate(34%, 22%) scale(1.18); } }
+/* Нүүр: бүрхүүл сарнихад зураг холдон тогтож, нэрс үсэг үсгээрээ, бусад мөр ээлжилж тодорно */
+.airy .coverWrap { --lift: 0.3s; view-timeline: --cover; }
+.airy .veil { animation-duration: 1.5s; }
+.airy .veil[data-phase="skip"] { animation-duration: 0.9s; }
+.airy .enter [data-line] { --d: 0.4s; animation: rise 1.9s var(--slow) calc(var(--lift) + var(--d)) backwards; }
+.airy .enter [data-line="1"] { --d: 1.5s; } .airy .enter [data-line="2"] { --d: 1.75s; } .airy .enter [data-last] { --d: 2.3s; }
+.airy .enter [data-line="0"] { animation: none; }
+.airy .enter [data-letter] { animation: letter 1.7s var(--slow) calc(var(--lift) + 0.6s + var(--i) * 0.065s) backwards; }
+.airy .enter [data-names] i { animation: rise 1.9s var(--slow) calc(var(--lift) + 1.1s) backwards; }
+.airy .enter [data-photo] img { animation: settleIn 6.5s cubic-bezier(0.16, 0.7, 0.2, 1) var(--lift) backwards, breathe 15s ease-in-out calc(var(--lift) + 6.5s) infinite alternate; }
+@keyframes rise { from { opacity: 0; translate: 0 16px; } }
+@keyframes letter { from { opacity: 0; translate: 0 0.42em; rotate: 5deg; } }
+@keyframes settleIn { from { scale: 1.16; } }
+@keyframes breathe { to { scale: 1.045; } }
+/* Алгасвал шууд эхэлнэ. Өөр нэртэй байж гэмээнэ хөтөч эхнээс нь тоглуулна. */
+.airy .coverWrap[data-skip] { --lift: 0.1s !important; }
+.airy .coverWrap[data-skip] :is([data-line], [data-names] i) { animation-name: rise2; }
+.airy .coverWrap[data-skip] [data-line="0"] { animation: none; }
+.airy .coverWrap[data-skip] [data-letter] { animation-name: letter2; }
+.airy .coverWrap[data-skip] [data-photo] img { animation-name: settleIn2, breathe; }
+@keyframes rise2 { from { opacity: 0; translate: 0 16px; } }
+@keyframes letter2 { from { opacity: 0; translate: 0 0.42em; rotate: 5deg; } }
+@keyframes settleIn2 { from { scale: 1.16; } }
+/* Гүйлгэхэд гарах хөдөлгөөн */
+.airy.root [data-reveal] { transition-duration: 1.9s, 2.3s, 2.3s, 2.3s; }
+.airy.root :is([data-fx="steps"], [data-fx="tiles"]) > * { transition-duration: 1.7s, 2s, 2.1s; transition-delay: calc(var(--n) * 0.16s); }
+.airy.root [data-fx="tiles"] > * { transition-delay: calc(var(--n) * 0.09s); }
+.airy.root [data-fx="tiles"][data-reveal="wait"] > * { translate: 0 22px; scale: 0.94; }
+.airy [data-letter] { display: inline-block; transition: opacity 1.4s ease calc(0.3s + var(--i) * 0.055s), translate 1.7s var(--slow) calc(0.3s + var(--i) * 0.055s), rotate 1.7s var(--slow) calc(0.3s + var(--i) * 0.055s); }
+.airy [data-reveal="wait"] [data-letter] { opacity: 0; translate: 0 0.42em; rotate: 5deg; }
+.airy.root [data-reveal="wait"] > .kinName, .airy.root .kinName[data-reveal="wait"] { opacity: 1; translate: none; }
+.airy.root [data-fx="lines"][data-reveal="wait"] { opacity: 1; translate: none; }
+.airy [data-fx="lines"] span { display: block; transition: opacity 1.6s ease calc(var(--i) * 0.17s), translate 1.9s var(--slow) calc(var(--i) * 0.17s); }
+.airy [data-fx="lines"][data-reveal="wait"] span { opacity: 0; translate: 0 16px; }
+.airy.root .profile[data-reveal="wait"] { translate: 0 30px; scale: 1; }
+.airy.root .profile + .profile { transition-delay: 0.2s; }
+.airy .profile img { clip-path: inset(0 round 5px); }
+.airy.root .profile img { transition: opacity 1.8s ease 0.1s, scale 2.6s var(--slow) 0.1s, clip-path 2.4s var(--slow) 0.1s; }
+.airy.root .profile + .profile img { transition-delay: 0.3s; }
+.airy.root .profile[data-reveal="wait"] img { clip-path: inset(9% 13% round 70px); scale: 1.07; }
+/* Байнгын намуухан амьсгал */
+.airy .link { animation: pulse 3.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.2); } }
+.airy .theDay { position: relative; }
+.airy .theDay::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--button); z-index: -1; animation: halo 3.6s ease-out 2.2s infinite backwards; }
+@keyframes halo { from { transform: scale(1); opacity: 0.42; } 75%, to { transform: scale(1.95); opacity: 0; } }
+.airy .countdown strong { animation: tick 0.8s var(--slow); }
+@keyframes tick { from { opacity: 0.2; translate: 0 5px; } }
+/* Доош гүйлгэхэд нүүрний зураг удаан хоцорч, нэрс бүдгэрнэ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .airy .enter [data-photo] { animation: lag linear both; animation-timeline: --cover; animation-range: exit 0% exit 100%; }
+    .airy .enter [data-names] { animation: leave linear both; animation-timeline: --cover; animation-range: exit 0% exit 62%; }
+  }
+}
+@keyframes lag { to { translate: 0 15%; } }
+@keyframes leave { to { translate: 0 46px; opacity: 0; } }
+
 /* Маягт */
 .form { display: grid; gap: 16px; }
 .form label, .form legend { font-size: 14.5px; font-weight: 430; }
@@ -410,9 +543,20 @@
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes settle { from { transform: scale(1.22); } }
 
+/* Хаагдсан урилгын талархал (Farewell.tsx) */
+.bye { display: grid; justify-items: center; grid-template-rows: 1fr auto; min-height: 100svh; padding: 56px 28px 36px; background: var(--t8); text-align: center; }
+.byeText { align-self: center; display: grid; justify-items: center; gap: 22px; line-height: 1.9; }
+.bye h1 { display: grid; place-items: center; min-height: 110px; margin: 0; font-family: var(--head); font-size: 34px; font-weight: 330; color: var(--deep); }
+.bye h1 svg { min-width: 240px; max-width: 100%; height: auto; max-height: 150px; overflow: visible; }
+.bye p { max-width: 300px; text-wrap: balance; animation: clear 1.6s ease calc(var(--end) - 0.4s) backwards; }
+.bye .soft { margin-top: -14px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .bye :is(p, .pen, .rest) { animation: none; }
   .veil, .fall, .passing { display: none; }
   .enter [data-line], .enter [data-ink], .rule path, .plain > :first-child, .music [data-playing] i, .star, .flutter, .twinkle, .drift, .bob { animation: none; }
   .photoScript :is(.pen, .rest) { animation: none; }
   .reel, .reel > div, .lightbox, .dialog { transition-duration: 0.01s; }
+  .airy .enter :is([data-line], [data-letter], [data-names] i, [data-photo] img), .aura i, .airy :is(.link, .countdown strong), .airy .theDay::after { animation: none; }
+  .drifting { display: none; }
 }

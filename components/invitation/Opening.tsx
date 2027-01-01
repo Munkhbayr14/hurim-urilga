@@ -34,6 +34,8 @@ export function Opening({ drawing: d, stay }: { drawing: Drawing; /** Цагаа
 
   useEffect(() => {
     const el = veil.current;
+    // Алгасвал нүүрний хөдөлгөөн нээлт дуусахыг хүлээхгүй, шууд эхэлнэ (.airy).
+    if (phase === "skip") el?.parentElement?.setAttribute("data-skip", "");
     if (!el || phase === "done") return;
     const box = scroller(el);
     // Аль хэдийн дууссан, эсвэл хөтөч өмнө нь зогссон газарт нь буцаасан бол түгжихгүй.

@@ -3,15 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, errorText } from "@/lib/client";
+import { CLOSE_DAYS, closingDate, dotDate } from "@/lib/date";
 import type { InvitationData } from "@/lib/types";
 import type { missingFields } from "@/lib/validate";
 
 /** Засварын сүүлийн алхам: хаягаа сонгож, дутууг шалгаад төлнө. Төлмөгц урилга түгжигдэнэ. */
-export function Finish({ paid, price, token, siteUrl, data, missing, onMissing, twoPhotos, flush, slug, setSlug }: {
-  /** Төлсөн ч мэдээлэл нь дутуу тул нээгдээгүй */ paid: boolean; price: string; token: string; siteUrl: string; data: InvitationData; missing: ReturnType<typeof missingFields>; /** Дутуу талбар руу нь аваачна */ onMissing: (group: string) => void; /** Нүүр нь хоёр зурагтай эсэх */ twoPhotos: boolean;
+export function Finish({ paid, price, short, token, siteUrl, data, since, missing, onMissing, twoPhotos, flush, slug, setSlug }: {
+  /** Төлсөн ч мэдээлэл нь дутуу тул нээгдээгүй */ paid: boolean; price: string; /** Төлсөн дүн нь сонгосон загварын үнэд хүрэхгүй бол тайлбар */ short: string; token: string; siteUrl: string; data: InvitationData; /** "хурим болсноос" */ since: string; missing: ReturnType<typeof missingFields>; /** Дутуу талбар руу нь аваачна */ onMissing: (group: string) => void; /** Нүүр нь хоёр зурагтай эсэх */ twoPhotos: boolean;
   flush: () => Promise<boolean>; slug: string; setSlug: (s: string) => void;
 }) {
   const router = useRouter();
+  const until = closingDate(data);
   const [draft, setDraft] = useState(slug);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
@@ -69,12 +71,19 @@ export function Finish({ paid, price, token, siteUrl, data, missing, onMissing, 
           </ul>
         </div>
       )}
+      {short && <p className="rounded-xl bg-blush p-4">{short}</p>}
       {samples && <p className="rounded-xl bg-blush p-4">Жишээ зураг үлдсэн байна. “Нүүр”, “Төгсгөлийн зураг” хэсгээс өөрийн зургаар солиорой.</p>}
       {!data.show.rsvp && <p className="rounded-xl bg-blush p-4">“Ирэх эсэх” хэсгийг нуусан байна. Зочид хариугаа өгч чадахгүй тул хэн ирэхийг харах боломжгүй.</p>}
 
       <div>
-        <p className="mb-4 max-w-[55ch] text-soft">Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа зураг, үг, огноогоо засах боломжгүй.</p>
-        <button type="button" className="btn min-h-[54px] max-lg:w-full" disabled={busy || missing.length > 0} onClick={finish}>{paid ? "Урилгаа нээж, линкээ авах" : `${price} төлж, линкээ авах`}</button>
+        <div className="mb-5 flex gap-3 rounded-xl border border-[#efdfa8] bg-[#fdf7e1] p-4 text-[15px] text-[#66541c]">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0" aria-hidden="true"><path d="M10 2.8 18.2 17H1.8Z" /><path d="M10 8v4.2M10 14.6v.1" /></svg>
+          <div className="grid gap-2">
+            <p>Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа зураг, үг, огноогоо засах боломжгүй.</p>
+            {until && <p>Урилга {data.show.reception && data.reception.date > data.date ? "хүлээн авалт болсноос" : since} хойш {CLOSE_DAYS} хоног буюу <strong className="font-medium whitespace-nowrap">{dotDate(until)}</strong> хүртэл зочдод нээлттэй. Тэр өдөр зураг, дуу, үг, зочдын хариу бүрмөсөн устаж, линк дээр “Баярлалаа” гэсэн талархлын үг гарна.</p>}
+          </div>
+        </div>
+        <button type="button" className="btn min-h-[54px] max-lg:w-full" disabled={busy || missing.length > 0 || !!short} onClick={finish}>{paid ? "Урилгаа нээж, линкээ авах" : `${price} төлж, линкээ авах`}</button>
         {!paid && <p className="mt-3 text-[15px] text-soft">Нэг удаа төлнө. Төлмөгц урилгын линк, QR код бэлэн болно.</p>}
       </div>
       <p role="alert" className="text-danger empty:hidden">{error}</p>

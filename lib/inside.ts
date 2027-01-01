@@ -19,6 +19,7 @@ export const MARKS = {
   snow: "Цасан ширхэг",
   balloon: "Бөмбөлөг",
   knot: "Өлзий",
+  gleam: "Гялбаа",
 } as const;
 export type MarkId = keyof typeof MARKS;
 
@@ -27,6 +28,7 @@ export const FAMILIES = {
   center: "Голдоо, хоёр мөрөөр",
   spread: "Хоёр захад тэгшилсэн",
   inline: "Нэг мөрөнд",
+  heart: "Голдоо, зүрхээр холбосон",
 } as const;
 export type FamilyId = keyof typeof FAMILIES;
 

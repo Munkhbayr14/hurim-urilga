@@ -23,6 +23,8 @@ export type Category = {
   place: string;
   /** "... болоход 5 хоног үлдлээ" */
   until: string;
+  /** "... хойш 7 хоног" */
+  since: string;
   /** Нээгдэхэд гараар бичигдэх үг */
   intro: string;
   words: {
@@ -52,6 +54,7 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     day: "Хуримын өдөр",
     place: "Хурим болох газар",
     until: "хурим болоход",
+    since: "хурим болсноос",
     intro: "Бид гэрлэж байна",
     words: {
       dayLead: "Хуримын өдөр",
@@ -78,6 +81,7 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     day: "Төрсөн өдөр",
     place: "Тэмдэглэх газар",
     until: "төрсөн өдөр болоход",
+    since: "төрсөн өдрөөс",
     intro: "Төрсөн өдөр!",
     words: {
       dayLead: "Төрсөн өдөр",
@@ -104,6 +108,7 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     day: "Үдэшлэгийн өдөр",
     place: "Үдэшлэг болох газар",
     until: "шинэ жилийн үдэш болоход",
+    since: "үдэшлэг болсноос",
     intro: "Шинэ оны мэнд",
     words: {
       dayLead: "Шинэ жилийн үдэш",
@@ -130,6 +135,7 @@ export const CATEGORIES: Record<CategoryId, Category> = {
     day: "Ёслолын өдөр",
     place: "Ёслол болох газар",
     until: "даахь үргээх ёслол болоход",
+    since: "ёслол болсноос",
     intro: "Даахиа үргээлгэнэ",
     words: {
       dayLead: "Даахь үргээх өдөр",

@@ -44,15 +44,24 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
 
   // Манай серверээс л асууна. QPay-ийн callback ирмэгц энд харагдана.
   useEffect(() => {
-    const timer = setInterval(async () => {
-      if (document.hidden) return;
-      try {
-        if ((await api<{ paid: boolean }>(`/api/orders/${token}`)).paid) router.refresh();
-      } catch {
-        /* дараагийн удаад дахин асууна */
+    const since = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      if (!document.hidden) {
+        // Алдаа гарвал дараагийн удаад дахин асууна.
+        const paid = await api<{ paid: boolean }>(`/api/orders/${token}`).then((x) => x.paid, () => false);
+        if (paid) router.refresh();
       }
-    }, 4000);
-    return () => clearInterval(timer);
+      if (!stopped) wait();
+    };
+    // Хуудсаа онгорхой орхисон хүн серверийг дэмий ачаалахгүй: 3 минутын дараа сийрэгжүүлнэ.
+    const wait = () => { timer = setTimeout(ask, Date.now() - since < 180_000 ? 4000 : 20_000); };
+    let stopped = false;
+    wait();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [token, router]);
 
   // Мэдэгдэл нь ирээгүй бол банкны аппаас буцаж ирэхэд QPay-ээс өөрөө асууна (сервер 15 секундэд нэгээс олон асуухгүй).

@@ -2,11 +2,13 @@ import Link from "next/link";
 import { type CSSProperties, type ReactNode } from "react";
 import { CATEGORIES, hostNames, invitationTitle } from "@/lib/categories";
 import { SITE_NAME } from "@/lib/config";
-import { longDate, monthGrid, parts, WEEKDAYS } from "@/lib/date";
+import { dotDate, longDate, monthGrid, parts, WEEKDAYS } from "@/lib/date";
 import { fontVars } from "@/lib/fonts";
 import type { Drawing } from "@/lib/handwriting";
 import { insideOf, type FamilyId } from "@/lib/inside";
 import { introStyleOf } from "@/lib/intro";
+import { mapEmbed, mapLink } from "@/lib/map";
+import { musicSrc } from "@/lib/music";
 import { blankSections, sectionTitles } from "@/lib/sections";
 import { TEMPLATES, type Layout, type TemplateId } from "@/lib/templates";
 import { TONES } from "@/lib/tones";
@@ -14,13 +16,15 @@ import type { Account, BlockId, InvitationData, SectionId, Wish } from "@/lib/ty
 import { Cover } from "./covers";
 import { Falling } from "./Falling";
 import { PhotoScript } from "./Handwriting";
-import { CalendarButton, CopyButton, CopyLink, Countdown, DaysLeft, Gallery, Music, Popup, RsvpForm, ShareButton, Wishes } from "./interactive";
+import { CalendarButton, CopyButton, CopyLink, Countdown, DaysLeft, Gallery, Music, Popup, RsvpForm, ShareButton, VenueMap, Wishes } from "./interactive";
 import s from "./invitation.module.css";
 import { Mark, Star, Wreath } from "./marks";
 import { Motion } from "./Motion";
 import { Opening } from "./Opening";
-import { Icon, Joined, type IconName } from "./ornaments";
+import { Icon, Joined, Letters, type IconName } from "./ornaments";
 
+/** Өөрийн зураас, бичигтэй нүүр. Нээлтийн цагаан зураас гарахгүй. */
+const OWN: Layout[] = ["ribbon", "bloom"];
 /** Дэлгэц дүүрэн зурагтай нүүр. Нээлтийн цагаан зураас эдгээр дээр үлдэнэ. */
 const FULL: Layout[] = ["meadow", "script", "poster"];
 
@@ -55,6 +59,20 @@ function BigDate({ date }: { date: string }) {
   );
 }
 
+/** Хэсэг хоорондын од. Харагдмагц голоосоо хоёр тийш зурагдана. */
+const Gleam = () => <div data-reveal="" data-fx="draw"><Mark id="gleam" className={s.gleam} /></div>;
+
+/** Залгах, мессеж бичих товч. */
+function Calls({ to }: { to: InvitationData["contacts"][number] }) {
+  const tel = to.phone.replace(/[^\d+]/g, "");
+  return (
+    <div className={s.calls}>
+      <a href={`tel:${tel}`} aria-label={`${to.label || to.phone} руу залгах`}><Icon name="phone" /></a>
+      <a href={`sms:${tel}`} aria-label={`${to.label || to.phone} руу мессеж бичих`}><Icon name="message" /></a>
+    </div>
+  );
+}
+
 /** "Батбаяр · Оюунчимэг нарын хүү". Ганц нэр бичсэн бол "Аав Батбаяр". */
 function eldersOf(p: InvitationData["groom"], child: string): Pick<Kin, "elders" | "child"> {
   const [father, mother] = [p.father.trim(), p.mother.trim()];
@@ -64,7 +82,7 @@ function eldersOf(p: InvitationData["groom"], child: string): Pick<Kin, "elders"
 
 type Kin = { id: string; role: string; child: string; name: string; latin: string; elders: string[] };
 
-/** Хоёр гэр бүлийг танилцуулах дөрвөн хэлбэр. */
+/** Хоёр гэр бүлийг танилцуулах хэлбэрүүд. */
 function Family({ look, people }: { look: FamilyId; people: Kin[] }) {
   if (look === "stack")
     return people.map((p) => (
@@ -80,6 +98,15 @@ function Family({ look, people }: { look: FamilyId; people: Kin[] }) {
         )}
       </div>
     ));
+  if (look === "heart")
+    return people.map((p, i) => (
+      <div key={p.id} className={s.joined} data-reveal="" data-fx="steps">
+        {i > 0 && <span className={`${s.heart} ${s.link}`} aria-hidden="true">{" "}</span>}
+        {p.elders.length > 0 && <p><Joined items={p.elders} by={s.dot} />{p.child && ` ${p.child}`}</p>}
+        <p className={s.role}>{p.role}</p>
+        {p.name !== p.role && <p className={s.kinName}><Letters text={p.name} /></p>}
+      </div>
+    ));
   const own = (p: Kin) => <span className={s.own}>{p.name === p.role ? null : p.name}{p.latin && <sup>{p.latin}</sup>}</span>;
   const elders = (p: Kin) => <span className={s.elders}><Joined items={p.elders} by={s.dot} /></span>;
   return people.map((p) => (
@@ -88,6 +115,12 @@ function Family({ look, people }: { look: FamilyId; people: Kin[] }) {
       {(look !== "inline" || !p.elders.length) && <p><span className={s.soft}>{p.role}</span> {own(p)}</p>}
     </div>
   ));
+}
+
+/** Урилгын өнгө, фонтын CSS хувьсагчид. */
+export function invitationColors(templateId: TemplateId, d: Pick<InvitationData, "tone" | "font">): CSSProperties {
+  const tone = TONES[d.tone || TEMPLATES[templateId].tone];
+  return { "--wash": tone.wash, "--button": tone.button, "--deep": tone.deep, "--t8": tone.t8, "--t20": tone.t20, "--t57": tone.t57, "--paper": tone.paper, "--main": tone.main, "--end": tone.end, ...fontVars(d.font) } as CSSProperties;
 }
 
 /**
@@ -109,28 +142,31 @@ export function Invitation({
   wishes?: Wish[];
   /** Гараар бичигдэх нээлт (lib/handwriting.ts). Байхгүй бол нүүр шууд харагдана. */
   opening?: Drawing | null;
-  /** Засвар дээр үсэг бичих бүрд газрын зураг, оршил дахин ачаалагдахаас сэргийлнэ. */
+  /** Засварын урьдчилсан харагдац: бөглөөгүй хэсэг ч байрандаа гарна, нээлт нь өөрөө тоглохгүй. */
   editing?: boolean;
   /** Засвар дээр “Хөдөлгөөнийг дахин үзэх” дарсан үед нээлт, хөгжмийг тоглуулна. */
   replay?: boolean;
 }) {
-  const tone = TONES[d.tone || TEMPLATES[templateId].tone];
-  const colors = { "--wash": tone.wash, "--button": tone.button, "--deep": tone.deep, "--t8": tone.t8, "--t20": tone.t20, "--t57": tone.t57, "--paper": tone.paper, "--main": tone.main, "--end": tone.end, ...fontVars(d.font) } as CSSProperties;
+  const t = TEMPLATES[templateId];
+  const colors = invitationColors(templateId, d);
+  const tone = TONES[d.tone || t.tone];
   const still = editing && !replay;
-  const look = insideOf(TEMPLATES[templateId].inside, d.inside);
-  const c = CATEGORIES[TEMPLATES[templateId].category];
+  const music = musicSrc(d);
+  const look = insideOf(t.inside, d.inside);
+  const c = CATEGORIES[t.category];
   const names = hostNames(c, d);
   const hosts = (["groom", "bride"] as const).slice(0, names.length).map((id, i) => ({ id, role: c.hosts[i]!, child: c.child[i] ?? "" }));
   const place = [d.venue.name, d.venue.hall].filter(Boolean).join(", ");
-  const mapQuery = [d.venue.name, d.venue.address].filter(Boolean).join(", ");
-  const mapLink = d.venue.mapUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
   const day = d.date ? parts(d.date) : null;
 
   const program = d.program.filter((x) => x.title.trim());
-  const contacts = d.show.contacts ? d.contacts.filter((x) => x.phone.trim()) : [];
   const ways = d.directions.filter((x) => x.title.trim() || x.text.trim());
   const moments = d.timeline.filter((x) => x.title.trim() || x.date.trim() || x.photo);
   const profiles = hosts.filter(({ id }) => d[id].photo || d[id].bio.trim());
+  const phones = d.show.contacts ? d.contacts.filter((x) => x.phone.trim()) : [];
+  /** Зөөлөн загварт хосын утас зургийнх нь доор гарна. Бусад утас ердийн цонхондоо үлдэнэ. */
+  const direct = new Map(t.airy && d.show.about ? profiles.map(({ id, role }) => [id, phones.find((x) => [role, d[id].name.trim()].includes(x.label.trim()))]) : []);
+  const contacts = phones.filter((x) => ![...direct.values()].includes(x));
   const accounts = new Map<string, Account[]>();
   for (const a of d.accounts.filter((x) => x.number.trim())) {
     const label = a.label.trim() || "Данс";
@@ -151,14 +187,16 @@ export function Invitation({
   const links = d.links.filter((x) => x.url && (x.title.trim() || x.label.trim()));
 
   return (
-    <article className={s.root} style={colors}>
+    <article className={`${s.root} ${t.airy ? s.airy : ""}`} style={colors}>
       <Motion />
-      {d.music && <Music key={d.music} track={d.music} auto={!still} />}
+      {t.airy && <div className={s.aura} aria-hidden="true"><i /><i /></div>}
+      {t.airy && <div className={s.drifting}><Falling effect={d.effect} colors={[tone.t57, tone.wash, tone.t20].join(" ")} /></div>}
+      {music && <Music key={music} src={music} auto={!still} />}
 
-      <div className={`${s.coverWrap} ${still ? "" : opening ? s.enter : `${s.enter} ${s.plain}`}`} data-block="cover">
+      <div className={`${s.coverWrap} ${still ? "" : opening ? s.enter : `${s.enter} ${s.plain}`}`} data-block="cover" style={opening ? { "--lift": `${opening.end}s` } as CSSProperties : undefined}>
         <Cover templateId={templateId} data={d} />
-        <Falling effect={d.effect} />
-        {!still && opening && <Opening drawing={opening} stay={TEMPLATES[templateId].layout === "ribbon" ? null : FULL.includes(TEMPLATES[templateId].layout)} />}
+        {!t.airy && <Falling effect={d.effect} />}
+        {!still && opening && <Opening drawing={opening} stay={OWN.includes(t.layout) ? null : FULL.includes(t.layout)} />}
       </div>
 
       {empty("greeting")}
@@ -166,7 +204,7 @@ export function Invitation({
         <section data-block="greeting" className={`${s.greeting} ${s.w0}`}>
           <div data-reveal="" data-fx="draw"><Mark id={look.mark} className={s.mark} /></div>
           {d.greetingTitle && <h2 data-reveal="">{d.greetingTitle}</h2>}
-          <p className={`${s.words} ${s.pre}`} data-reveal="">{d.greeting}</p>
+          <p className={`${s.words} ${s.pre}`} data-reveal="" data-fx={t.airy && "lines"}>{t.airy ? d.greeting.split("\n").map((line, i) => <span key={i} style={{ "--i": i } as CSSProperties}>{line || "\u00a0"}</span>) : d.greeting}</p>
           <p className={s.sign} data-reveal=""><Joined items={hosts.map(({ id, role }, i) => <span key={id}>{c.couple && `${role} `}{names[i]}</span>)} by={s.dot} /></p>
           {d.greetingPhoto && (
             <div className={d.greetingScript.trim() ? s.shaded : undefined}>
@@ -183,7 +221,13 @@ export function Invitation({
       {empty("calendar")}
       {has("calendar") && day && (
         <Section block="calendar" tint="w1">
-          <Heading title={c.words.dayLead} lead={`${longDate(d.date)}${d.time ? ` | ${d.time}` : ""}`} />
+          {t.airy ? (
+            <div className={s.day} data-reveal="" data-fx="steps">
+              <h2>{day.y} оны {day.m} сар</h2>
+              <p>{day.d}</p>
+              <p>{WEEKDAYS[day.weekday]} гараг{d.time && ` · ${d.time}`}</p>
+            </div>
+          ) : <Heading title={c.words.dayLead} lead={`${longDate(d.date)}${d.time ? ` | ${d.time}` : ""}`} />}
           <div className={s.calendar} aria-hidden="true" data-reveal="" data-fx="days">
             <p className={s.month}>{day.y} оны {day.m} сар</p>
             {DOW.map((w, i) => <span key={w} className={`${s.dow} ${i === 6 ? s.sun : ""}`}>{w}</span>)}
@@ -198,22 +242,17 @@ export function Invitation({
       {!parents && empty("contacts")}
       {(parents || contacts.length > 0) && (
         <Section block="parents" tint="w8">
+          {t.airy && <Gleam />}
           {parents && <Family look={look.family} people={hosts.map(({ id, role, child }) => ({ id, role, name: d[id].name.trim() || role, latin: d[id].latin.trim(), ...eldersOf(d[id], child) }))} />}
           {contacts.length > 0 && (
             <div className={parents ? s.gap : undefined} data-reveal="">
               <Popup between title="Холбоо барих" trigger={<>{c.id === "newyear" ? "Холбоо барих" : "Залгаж баяр хүргэх"} <Icon name="arrow" size={24} /></>}>
-                {contacts.map((c, i) => {
-                  const tel = c.phone.replace(/[^\d+]/g, "");
-                  return (
-                    <div key={i} className={s.contact}>
-                      <p><span className={s.soft}>{c.label}</span><br />{c.phone}</p>
-                      <div className={s.calls}>
-                        <a href={`tel:${tel}`} aria-label={`${c.label || c.phone} руу залгах`}><Icon name="phone" /></a>
-                        <a href={`sms:${tel}`} aria-label={`${c.label || c.phone} руу мессеж бичих`}><Icon name="message" /></a>
-                      </div>
-                    </div>
-                  );
-                })}
+                {contacts.map((x, i) => (
+                  <div key={i} className={s.contact}>
+                    <p><span className={s.soft}>{x.label}</span><br />{x.phone}</p>
+                    <Calls to={x} />
+                  </div>
+                ))}
               </Popup>
             </div>
           )}
@@ -230,6 +269,7 @@ export function Invitation({
                 {d[id].photo && <img src={d[id].photo} alt="" loading="lazy" />}
                 <p><strong className={s.tint}>{role}</strong> {d[id].name}</p>
                 {d[id].bio.trim() && <p className={`${s.bio} ${s.pre}`}>{d[id].bio}</p>}
+                {direct.get(id) && <Calls to={direct.get(id)!} />}
               </div>
             ))}
           </div>
@@ -258,6 +298,7 @@ export function Invitation({
       {empty("gallery")}
       {has("gallery") && (
         <section data-block="gallery" className={`${s.section} ${s.w0}`} style={{ paddingInline: 0 }}>
+          {t.airy && <Gleam />}
           <Heading title="Зургийн цомог" note="Зураг дээр дарж томруулж үзээрэй" />
           <div className={s.gap}><Gallery key={look.gallery} photos={d.gallery} look={look.gallery} /></div>
         </section>
@@ -266,6 +307,7 @@ export function Invitation({
       {empty("map")}
       {has("map") && (
         <section data-block="map" className={s.w8} style={{ paddingTop: 80, textAlign: "center" }}>
+          {t.airy && <Gleam />}
           <div style={{ padding: "0 32px" }}>
             <Heading title="Байршил" />
             <p className={s.lead} data-reveal="">{place}</p>
@@ -277,12 +319,8 @@ export function Invitation({
             )}
           </div>
           <div className={s.mapBox}>
-            {editing ? (
-              <p className={s.map} style={{ display: "grid", placeItems: "center" }}>Газрын зураг энд харагдана</p>
-            ) : (
-              <iframe className={s.map} title={`${d.venue.name} газрын зураг дээр`} loading="lazy" src={`https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&output=embed`} />
-            )}
-            <a className={s.mapLink} href={mapLink} target="_blank" rel="noreferrer"><Icon name="pin" size={16} />Зам заалгах</a>
+            <VenueMap src={mapEmbed(d.venue)} title={`${d.venue.name} газрын зураг дээр`} still={editing} />
+            <a className={s.mapLink} href={mapLink(d.venue)} target="_blank" rel="noreferrer"><Icon name="pin" size={16} />Зам заалгах</a>
           </div>
           <ul className={s.ways} style={ways.length ? undefined : { paddingBottom: "56px" }}>
             {ways.map((w, i) => (
@@ -304,7 +342,14 @@ export function Invitation({
             <p className={`${s.soft} ${s.pre}`} style={{ marginTop: 8 }}>{c.words.gifts}</p>
           </div>
           <div style={{ marginTop: 40 }} data-reveal="">
-            {[...accounts].map(([label, items]) => (
+            {t.airy ? [...accounts].flatMap(([label, items]) => items.map((a, i) => (
+              <div key={label + i} className={s.bank}>
+                <p className={s.soft}>{[label, a.holder].filter(Boolean).join(" · ")}</p>
+                <p className={s.number}>{a.number}</p>
+                <p className={s.soft}>{a.bank}</p>
+                <CopyButton value={a.number.replace(/\s/g, "")} />
+              </div>
+            ))) : [...accounts].map(([label, items]) => (
               <details key={label} className={s.accordion}>
                 <summary>{label}<Icon name="down" size={18} /></summary>
                 {items.map((a, i) => (
@@ -366,7 +411,7 @@ export function Invitation({
           <div className={s.answer} data-reveal="" data-fx="card">
             <p className={s.couple}><Joined items={names} by={s.heart} /></p>
             <hr />
-            {day && <p>{day.y} оны {day.m} сарын {day.d}<br />{WEEKDAYS[day.weekday]} гараг{d.time && `, ${d.time}`}</p>}
+            {day && <p>{dotDate(d.date)}<br />{WEEKDAYS[day.weekday]} гараг{d.time && `, ${d.time}`}</p>}
             {place && <p style={{ marginTop: 16 }}>{place}</p>}
             <Popup trigger="Хариу өгөх" title="Ирэх эсэх"><RsvpForm slug={slug} sides={c.couple} /></Popup>
           </div>
@@ -385,7 +430,7 @@ export function Invitation({
           {party.text.trim() && <p className={`${s.pre} ${s.partyText}`} data-reveal="">{party.text}</p>}
           {party.photo && <img src={party.photo} alt="Очих замын бүдүүвч" loading="lazy" className={s.sketch} data-reveal="" data-fx="open" />}
           {(party.address.trim() || party.venue.trim()) && (
-            <a className={`${s.button} ${s.pale}`} style={{ marginTop: 32 }} target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([party.venue, party.address].filter(Boolean).join(", "))}`}>
+            <a className={`${s.button} ${s.pale}`} style={{ marginTop: 32 }} target="_blank" rel="noreferrer" href={mapLink({ name: party.venue, address: party.address, mapUrl: "" })}>
               <Icon name="pin" size={18} />Зам заалгах
             </a>
           )}
@@ -419,6 +464,7 @@ export function Invitation({
       {has("ending") && (
         <section data-block="ending" className={s.ending}>
           {d.endingPhoto && <img src={d.endingPhoto} alt="" loading="lazy" />}
+          {t.airy && <p className={s.kinName} data-reveal=""><Letters text={names.join(" & ")} /></p>}
           {d.endingText.trim() && <p className={s.pre} data-reveal="">{d.endingText}</p>}
         </section>
       )}

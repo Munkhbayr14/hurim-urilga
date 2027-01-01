@@ -11,8 +11,8 @@ export type QPayConfig = {
 };
 
 export type BankLink = { name: string; description: string; logo: string; link: string };
-export type Invoice = { invoiceId: string; qrText: string; bankLinks: BankLink[] };
-export type PaymentResult = { paid: boolean; paymentId: string | null };
+type Invoice = { invoiceId: string; qrText: string; bankLinks: BankLink[] };
+type PaymentResult = { paid: boolean; paymentId: string | null };
 
 export class QPayError extends Error {}
 
@@ -36,12 +36,12 @@ async function fetchToken(cfg: QPayConfig): Promise<string> {
   return body.access_token;
 }
 
-async function call(cfg: QPayConfig, path: string, body: unknown): Promise<Response> {
+async function call(cfg: QPayConfig, path: string, body: unknown, method = "POST"): Promise<Response> {
   const send = (token: string) =>
     fetch(`${cfg.baseUrl}${path}`, {
-      method: "POST",
+      method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      ...(body !== undefined && { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(15_000),
     });
 
@@ -57,11 +57,11 @@ async function call(cfg: QPayConfig, path: string, body: unknown): Promise<Respo
 
 export async function createInvoice(
   cfg: QPayConfig,
-  input: { orderId: string; phone: string; amount: number; callbackUrl: string },
+  input: { orderId: string; /** QPay дээр давхцаж болохгүй */ number: string; phone: string; amount: number; callbackUrl: string },
 ): Promise<Invoice> {
   const res = await call(cfg, "/v2/invoice", {
     invoice_code: cfg.invoiceCode,
-    sender_invoice_no: input.orderId,
+    sender_invoice_no: input.number,
     invoice_receiver_code: input.phone,
     invoice_description: `Hurimiin urilga ${input.orderId}`,
     amount: input.amount,
@@ -84,6 +84,14 @@ export async function createInvoice(
       link: u.link ?? "",
     })),
   };
+}
+
+/** Төлөгдөөгүй нэхэмжлэхийг хүчингүй болгоно. Хуучин QR-аар буруу үнэ төлөхөөс сэргийлнэ. Аль хэдийн цуцлагдсан бол хийх зүйлгүй. */
+export async function cancelInvoice(cfg: QPayConfig, invoiceId: string): Promise<void> {
+  const res = await call(cfg, `/v2/invoice/${encodeURIComponent(invoiceId)}`, undefined, "DELETE");
+  if (res.ok) return;
+  const answer = await res.text();
+  if (!/INVOICE_(ALREADY_)?CANCELL?ED|INVOICE_NOT_?FOUND/i.test(answer)) throw new QPayError(`cancel ${res.status}: ${answer.slice(0, 300)}`);
 }
 
 export async function checkInvoice(

@@ -6,11 +6,11 @@ import { FontPicker } from "@/components/FontPicker";
 import { Invitation } from "@/components/invitation/Invitation";
 import { Icon, type IconName } from "@/components/invitation/ornaments";
 import { CATEGORIES, hostNames, type Category } from "@/lib/categories";
-import { formatMnt, PRICE_MNT, SITE_NAME } from "@/lib/config";
+import { formatMnt, SITE_NAME } from "@/lib/config";
 import type { FontId } from "@/lib/fonts";
 import type { Drawing } from "@/lib/handwriting";
 import { SAMPLE_WISHES, sampleData } from "@/lib/sample";
-import { TEMPLATES, type TemplateId } from "@/lib/templates";
+import { priceOf, TEMPLATES, type TemplateId } from "@/lib/templates";
 import { TONE_IDS, TONES, type ToneId } from "@/lib/tones";
 import type { BlockId, InvitationData } from "@/lib/types";
 
@@ -44,11 +44,11 @@ const blocksOf = (c: Category, show: InvitationData["show"]): Block[] => {
   return all.filter((b) => b.id === "parents" || !(b.id in show) || show[b.id as keyof typeof show]);
 };
 
-const FAQ = [
+const faqOf = (price: string) => [
   { q: "Зураг, үгээ хэдэн удаа засаж болох вэ?", a: "Төлөх хүртлээ хэдэн ч удаа засна. Төлмөгц урилга бэлэн линк болж, цаашид засагдахгүй." },
   { q: "Хэрэгтэй хэсгээ л сонгож болох уу?", a: "Болно. Засварын хуудаснаас хэсэг бүрийг харуулах, нуухаа өөрөө сонгоно." },
   { q: "Өөр загвар руу сольж болох уу?", a: "Төлөхөөс өмнө болно. Ижил төрлийн загварууд дотроо сольж болно. Бичсэн мэдээлэл тань хэвээр үлдэнэ." },
-  { q: "Хэзээ, хэдэн төгрөг төлөх вэ?", a: `${formatMnt(PRICE_MNT)}.\nЭхлээд урилгаа засаж, бүтнээр нь үзнэ. Таалагдвал QPay-ээр нэг удаа төлөөд зочдодоо илгээнэ.` },
+  { q: "Хэзээ, хэдэн төгрөг төлөх вэ?", a: `${price}.\nЭхлээд урилгаа засаж, бүтнээр нь үзнэ. Таалагдвал QPay-ээр нэг удаа төлөөд зочдодоо илгээнэ.` },
 ];
 
 const SPECTRUM = `linear-gradient(90deg, ${TONE_IDS.map((x) => TONES[x].wash).join(", ")})`;
@@ -98,6 +98,8 @@ function ShareSample({ name }: { name: string }) {
 export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: TemplateId; next: TemplateId; opening: Drawing | null }) {
   const t = TEMPLATES[id];
   const c = CATEGORIES[t.category];
+  const price = formatMnt(priceOf(id));
+  const faq = faqOf(price);
   const blocks = useMemo(() => blocksOf(CATEGORIES[TEMPLATES[id].category], sampleData(id).show), [id]);
   const [tone, setTone] = useState<ToneId>(t.tone);
   const [font, setFont] = useState<FontId | "">("");
@@ -159,7 +161,7 @@ export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: Tem
         <Link href="/" className="logo text-[23px] max-lg:hidden">{SITE_NAME}</Link>
         <div className="flex min-w-0 items-center gap-2.5">
           <h1 className="truncate text-lg">{t.name}</h1>
-          <p className="shrink-0 rounded-md bg-milk px-2 py-0.5 text-[13px] text-soft">Жишээ урилга</p>
+          <p className="shrink-0 rounded-md bg-milk px-2 py-0.5 text-[13px] text-soft">{t.special ? "Онцгой загвар" : "Жишээ урилга"}</p>
         </div>
         <nav aria-label="Загвар солих" className="flex items-center justify-end gap-2">
           <Link href={`/${c.path}`} className="grid min-h-11 place-items-center rounded-xl bg-milk px-4 text-[14.5px] font-medium whitespace-nowrap hover:bg-blush">Жагсаалт<span className="contents max-sm:hidden"> руу буцах</span></Link>
@@ -209,8 +211,8 @@ export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: Tem
           <div className="mt-5"><FontPicker value={font} names={names} onPick={setFont} /></div>
           <h2 className="mt-7 border-t border-line pt-3.5 text-[14px] text-soft">Эхлэхээс өмнө</h2>
           <div className="mt-2">
-            {FAQ.map((x, i) => (
-              <details key={x.q} name="faq" open={i === FAQ.length - 1} className="group">
+            {faq.map((x, i) => (
+              <details key={x.q} name="faq" open={i === faq.length - 1} className="group">
                 <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
                   {x.q}<span className="shrink-0 group-open:rotate-180"><Icon name="down" size={15} /></span>
                 </summary>
@@ -219,7 +221,7 @@ export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: Tem
             ))}
           </div>
           <div className="mt-auto pt-8">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-[17px] font-medium">Энэ загвар таалагдсан уу?<span>{formatMnt(PRICE_MNT)}</span></p>
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-[17px] font-medium">Энэ загвар таалагдсан уу?<span>{price}</span></p>
             <p className="mt-1 text-[14px] text-soft">Эхлээд засаж үзээд, таалагдвал төлнө.</p>
             <Link href={order} className="mt-3.5 grid min-h-[52px] place-items-center rounded-xl bg-petal font-medium shadow-[0_2px_5px_rgb(0_0_0/0.09)] hover:bg-petal-deep">Энэ загвараар урилга хийх</Link>
             <ShareSample name={t.name} />
@@ -228,7 +230,7 @@ export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: Tem
       </div>
 
       <div className="sticky bottom-0 z-30 border-t border-line bg-paper p-4 lg:hidden">
-        <Link href={order} className="btn mx-auto flex w-full max-w-[448px] px-2 whitespace-nowrap max-[380px]:text-[15px]">Энэ загвараар урилга хийх · {formatMnt(PRICE_MNT)}</Link>
+        <Link href={order} className="btn mx-auto flex w-full max-w-[448px] px-2 whitespace-nowrap max-[380px]:text-[15px]">Энэ загвараар урилга хийх · {price}</Link>
       </div>
     </div>
   );

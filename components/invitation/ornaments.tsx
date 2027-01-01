@@ -1,5 +1,5 @@
 /** Гараар зурсан SVG хээнүүд. Гадны зураг ашиглаагүй. */
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -274,6 +274,21 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
  */
 export const Joined = ({ items, by, line }: { items: ReactNode[]; by: string; line?: number }) =>
   items.map((x, i) => <Fragment key={i}>{i > 0 && <span className={by} data-gap="" data-line={line}>{" "}</span>}<span style={{ display: "inline-block", maxWidth: "100%" }}>{x}</span></Fragment>);
+
+/** Үсэг үсгээрээ тодрох нэр. Үг дундаасаа тасрахгүй, дэлгэц уншигч бүтнээр нь уншина. from = эхний үсгийн дараалал. */
+export function Letters({ text, from = 0 }: { text: string; from?: number }) {
+  let n = from;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {text.split(" ").map((word, w) => (
+          <Fragment key={w}>{w > 0 && " "}<span style={{ display: "inline-block", maxWidth: "100%" }}>{Array.from(word, (c, i) => <span key={i} data-letter="" style={{ "--i": n++ } as CSSProperties}>{c}</span>)}</span></Fragment>
+        ))}
+      </span>
+    </>
+  );
+}
 
 export const Heart = () => (
   <svg width="14" height="12" viewBox="0 0 14 12" fill="#333" style={{ display: "inline", verticalAlign: "-1px" }} role="img" aria-label="ба">

@@ -49,7 +49,7 @@ export function recallSlug(): string {
   }
 }
 
-export type Chosen = { category: string; text: string };
+type Chosen = { category: string; text: string };
 const TEXT_KEY = "urilga-text";
 
 /** Урилгын үг хуудаснаас сонгосон үгийг ижил төрлийн захиалга хүртэл авч явна. */

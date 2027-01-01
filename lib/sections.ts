@@ -36,7 +36,7 @@ export function blankSections(d: InvitationData, couple: boolean): Set<SectionId
     about: [d.groom, ...(couple ? [d.bride] : [])].some((p) => some(p.photo, p.bio)),
     timeline: d.timeline.some((x) => some(x.title, x.date, x.photo)),
     gallery: d.gallery.length > 0,
-    map: some(d.venue.name),
+    map: some(d.venue.name, d.venue.mapUrl),
     gifts: d.accounts.some((x) => some(x.number)),
     wishes: true,
     note: some(d.note, d.notePhoto),

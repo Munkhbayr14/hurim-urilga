@@ -67,7 +67,11 @@ export type InvitationData = {
   /** Дотор талын хэлбэр */
   inside: InsideChoice;
   effect: Effect;
-  music: MusicId | "";
+  /** own бол доорх song тоглоно */
+  music: MusicId | "own" | "";
+  /** Захиалагчийн оруулсан MP3: /songs/<урилга>/<хувилбар>.mp3, файлын нэр */
+  song: string;
+  songName: string;
   /** Нээлтийн үгийн хэв маяг. Хоосон бол загварынх нь. */
   introStyle: IntroStyle | "";
   /** Нээгдэхэд гараар бичигдэх үг. Хоосон бол оршилгүй. */
@@ -76,7 +80,7 @@ export type InvitationData = {
   date: string;
   /** HH:MM, хоосон байж болно */
   time: string;
-  venue: { name: string; hall: string; address: string; mapUrl: string };
+  venue: { name: string; hall: string; address: string; mapUrl: string; /** Линкнээс олсон яг байршил. lib/map.ts */ pin: string };
   directions: Direction[];
   coverLine: string;
   greetingTitle: string;
@@ -84,6 +88,8 @@ export type InvitationData = {
   coverPhoto: string;
   /** Хоёр зурагтай нүүрний хоёр дахь зураг */
   secondPhoto: string;
+  /** Линк илгээхэд картан дээр гарах зураг. Хоосон бол lib/share.ts өөрөө сонгоно. */
+  sharePhoto: string;
   /** Урилгын үгийн доорх зураг */
   greetingPhoto: string;
   /** Тэр зурган дээр гараар бичигдэх үг. Хоосон бол зураг хэвээрээ. */

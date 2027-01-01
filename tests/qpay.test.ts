@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { checkInvoice, createInvoice, QPayError, type QPayConfig } from "../lib/qpay.ts";
+import { cancelInvoice, checkInvoice, createInvoice, QPayError, type QPayConfig } from "../lib/qpay.ts";
 
 type Call = { url: string; auth: string; body: unknown };
 let calls: Call[] = [];
@@ -32,7 +32,7 @@ test("нэхэмжлэхийн талбарууд, token дахин ашигла
   serve((path) =>
     path === "/v2/auth/token" ? token() : Response.json({ invoice_id: "inv", qr_text: "qr", urls: [{ name: "Khan", link: "khanbank://q" }] }),
   );
-  const input = { orderId: "HUABCDEFGH", phone: "99112233", amount: 49000, callbackUrl: "https://x.test/cb" };
+  const input = { orderId: "HUABCDEFGH", number: "HUABCDEFGH-1", phone: "99112233", amount: 39000, callbackUrl: "https://x.test/cb" };
   const invoice = await createInvoice(cfg, input);
   await createInvoice(cfg, input);
   assert.equal(invoice.invoiceId, "inv");
@@ -42,10 +42,10 @@ test("нэхэмжлэхийн талбарууд, token дахин ашигла
   assert.equal(calls[1].auth, "Bearer t1");
   assert.deepEqual(calls[1].body, {
     invoice_code: "TEST_INVOICE",
-    sender_invoice_no: "HUABCDEFGH",
+    sender_invoice_no: "HUABCDEFGH-1",
     invoice_receiver_code: "99112233",
     invoice_description: "Hurimiin urilga HUABCDEFGH",
-    amount: 49000,
+    amount: 39000,
     callback_url: "https://x.test/cb",
   });
 });
@@ -53,15 +53,15 @@ test("нэхэмжлэхийн талбарууд, token дахин ашигла
 test("бүтэн төлсөн үед л төлөгдсөн гэж үзнэ", async () => {
   let answer = () => rows();
   serve((path) => (path === "/v2/auth/token" ? token() : answer()));
-  const check = () => checkInvoice(cfg, "inv", 49000);
+  const check = () => checkInvoice(cfg, "inv", 39000);
   assert.equal((await check()).paid, false);
-  answer = () => rows({ payment_id: "1", payment_status: "NEW", payment_amount: "49000.00" });
+  answer = () => rows({ payment_id: "1", payment_status: "NEW", payment_amount: "39000.00" });
   assert.equal((await check()).paid, false);
-  answer = () => rows({ payment_id: "1", payment_status: "REFUNDED", payment_amount: "49000.00" });
+  answer = () => rows({ payment_id: "1", payment_status: "REFUNDED", payment_amount: "39000.00" });
   assert.equal((await check()).paid, false);
   answer = () => rows({ payment_id: "1", payment_status: "PAID", payment_amount: "100.00" });
   assert.equal((await check()).paid, false);
-  answer = () => rows({ payment_id: "77", payment_status: "PAID", payment_amount: "49000.00" });
+  answer = () => rows({ payment_id: "77", payment_status: "PAID", payment_amount: "39000.00" });
   assert.deepEqual(await check(), { paid: true, paymentId: "77" });
   answer = () => Response.json({ message: "PAYMENT_NOTFOUND" }, { status: 422 });
   assert.equal((await check()).paid, false);
@@ -87,4 +87,20 @@ test("хугацаа нь дуусах дөхсөн token-ыг ашиглахг�
   await checkInvoice(cfg, "inv", 1);
   await checkInvoice(cfg, "inv", 1);
   assert.equal(calls.filter((c) => c.url.endsWith("/auth/token")).length, 2);
+});
+
+test("загвар солиход хуучин нэхэмжлэхийг цуцална", async () => {
+  let status = 200;
+  let method = "";
+  serve((path) => (path === "/v2/auth/token" ? token() : Response.json({}, { status })));
+  const inner = globalThis.fetch;
+  globalThis.fetch = ((url: string, init: RequestInit) => { method = init.method!; return inner(url, init); }) as typeof fetch;
+  await cancelInvoice(cfg, "inv-1");
+  assert.equal(method, "DELETE");
+  assert.equal(calls.at(-1)!.url, "https://qpay.test/v2/invoice/inv-1");
+  status = 400; // аль хэдийн төлөгдсөн байж болно: шинэ нэхэмжлэх гаргахгүй зогсоно
+  await assert.rejects(cancelInvoice(cfg, "inv-1"), QPayError);
+  // Өмнөх оролдлого дундаа тасарсан бол хэрэглэгч гацахгүй.
+  serve((path) => (path === "/v2/auth/token" ? token() : Response.json({ error: "INVOICE_ALREADY_CANCELED" }, { status: 400 })));
+  await cancelInvoice(cfg, "inv-1");
 });

@@ -1,4 +1,4 @@
-export type News = {
+type News = {
   title: string;
   /** YYYY.MM.DD */
   date: string;

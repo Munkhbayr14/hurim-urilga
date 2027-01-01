@@ -1,5 +1,5 @@
 import { getEnv } from "./env";
-import { orderByToken } from "./orders";
+import type { Order } from "./orders";
 import { shortId } from "./ids";
 import type { TemplateId } from "./templates";
 import type { InvitationData, Rsvp, Wish } from "./types";
@@ -12,15 +12,21 @@ export type Invitation = {
   data: InvitationData;
   /** Зочдод нээлттэй. Нээгдсэн урилга засагдахгүй. */
   published: boolean;
-  paid: boolean;
   /** Хадгалах бүрд өөрчлөгдөнө. Хуучин хувилбар шинийг дарахаас сэргийлнэ. */
   version: number;
 };
 
+/** Захиалагчийн өөрийн хуудсанд: төлбөрийнхөө мэдээлэлтэй хамт. */
+export type OwnInvitation = Invitation & {
+  order: Order;
+  paid: boolean;
+  /** Төлсөн дүн. Төлөөгүй бол 0. */
+  paidAmount: number;
+};
+
 type Row = { id: string; slug: string; template_id: TemplateId; data: string; published: number; updated_at: number };
 
-const fromRow = (r: Row, paid: boolean): Invitation => ({
-  paid,
+const fromRow = (r: Row): Invitation => ({
   id: r.id,
   slug: r.slug,
   templateId: r.template_id,
@@ -33,20 +39,23 @@ const fromRow = (r: Row, paid: boolean): Invitation => ({
 const COLUMNS = "id, slug, template_id, data, published, updated_at";
 
 /** Захиалагчийн нууц түлхүүрээр. */
-export async function invitationByToken(token: string): Promise<Invitation | null> {
-  const order = await orderByToken(token);
-  if (!order) return null;
+export async function invitationByToken(token: string): Promise<OwnInvitation | null> {
   const { DB } = await getEnv();
-  const row = await DB.prepare(`SELECT ${COLUMNS} FROM invitations WHERE order_id = ?`)
-    .bind(order.id)
-    .first<Row>();
-  return row && fromRow(row, order.status === "paid");
+  const [orders, invitations] = await DB.batch([
+    DB.prepare("SELECT * FROM orders WHERE token = ?").bind(token),
+    DB.prepare(`SELECT ${COLUMNS} FROM invitations WHERE order_id = (SELECT id FROM orders WHERE token = ?)`).bind(token),
+  ]);
+  const order = orders.results[0] as Order | undefined;
+  const row = invitations.results[0] as Row | undefined;
+  if (!order || !row) return null;
+  const paid = order.status === "paid";
+  return { ...fromRow(row), order, paid, paidAmount: paid ? order.amount : 0 };
 }
 
 export async function publishedBySlug(slug: string): Promise<Invitation | null> {
   const { DB } = await getEnv();
   const row = await DB.prepare(`SELECT ${COLUMNS} FROM invitations WHERE slug = ? AND published = 1`).bind(slug).first<Row>();
-  return row && fromRow(row, true);
+  return row && fromRow(row);
 }
 
 /**
@@ -59,6 +68,14 @@ export async function saveInvitation(id: string, templateId: TemplateId, data: I
     .bind(templateId, JSON.stringify(data), id, to, from)
     .run();
   return res.meta.changes === 1;
+}
+
+/** Урилгад ашиглагдаагүй дууны файлуудыг устгана. keep = урилгын одоогийн дуу. */
+export async function dropSongs(id: string, keep: string) {
+  const { PHOTOS } = await getEnv();
+  const { objects } = await PHOTOS.list({ prefix: `${id}/` });
+  const unused = objects.map((x) => x.key).filter((key) => key.endsWith(".mp3") && `/songs/${key}` !== keep);
+  if (unused.length) await PHOTOS.delete(unused);
 }
 
 /** Зочдод нээнэ. Үүнээс хойш урилга түгжигдэж, засагдахгүй. */

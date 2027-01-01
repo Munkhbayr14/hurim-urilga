@@ -9,7 +9,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/photos/[invitation]
     headers: {
       "Content-Type": "image/jpeg",
       "Content-Length": String(photo.size),
-      "Cache-Control": "public, max-age=31536000, immutable",
+      // Нэг хоног: урилга устсаны дараа хуулбар нь удаан үлдэхгүй.
+      "Cache-Control": "public, max-age=86400, immutable",
     },
   });
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api, errorText } from "@/lib/client";
+import { api, download, errorText } from "@/lib/client";
+import { guestsCsv } from "@/lib/csv";
 import { timeAgoDate } from "@/lib/date";
 import type { Rsvp, Wish } from "@/lib/types";
 
@@ -36,9 +37,14 @@ export function Guests({ token, sides, asking }: { token: string; sides: boolean
 
   return (
     <div className="pb-10">
-      <div className="flex items-center justify-between gap-4 py-7">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-7">
         <h2 className="text-lg font-medium">Ирэх зочид</h2>
-        <button type="button" className="btn btn-quiet px-4" onClick={() => void load()}>Шинэчлэх</button>
+        <div className="flex gap-2">
+          {entries && entries.rsvps.length + entries.wishes.length > 0 && (
+            <button type="button" className="btn btn-quiet px-4" onClick={() => download(new Blob([guestsCsv(entries.rsvps, entries.wishes, sides)], { type: "text/csv;charset=utf-8" }), "zochid.csv")}>Татаж авах</button>
+          )}
+          <button type="button" className="btn btn-quiet px-4" onClick={() => void load()}>Шинэчлэх</button>
+        </div>
       </div>
       <p role="alert" className="text-danger empty:hidden">{error}</p>
       {!entries && !error && <p className="text-soft">Уншиж байна</p>}

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/invitation/ornaments";
 
-export type Article = { title: string; items: string[]; bullets?: string[]; after?: string[] };
+type Article = { title: string; items: string[]; bullets?: string[]; after?: string[] };
 
 const MARK = "①②③④⑤⑥⑦⑧⑨⑩";
 

@@ -9,28 +9,31 @@ import { Mark } from "@/components/invitation/marks";
 import { Icon, type IconName } from "@/components/invitation/ornaments";
 import { CATEGORIES, hostNames } from "@/lib/categories";
 import { api, ApiError } from "@/lib/client";
-import { formatMnt, MAX_GALLERY, PRICE_MNT, SITE_NAME } from "@/lib/config";
+import { formatMnt, MAX_GALLERY, SITE_NAME } from "@/lib/config";
 import type { Drawing } from "@/lib/handwriting";
 import { FAMILIES, GALLERIES, insideOf, MARKS, type Inside } from "@/lib/inside";
 import { addRecent } from "@/lib/recent";
 import { followIntro, introPhrase, introStyleOf, INTROS, type IntroStyle } from "@/lib/intro";
 import { GREETINGS } from "@/lib/sample";
-import { photoCount, TEMPLATES, templatesOf, type TemplateId } from "@/lib/templates";
+import { photoCount, priceOf, TEMPLATES, templatesOf, type TemplateId } from "@/lib/templates";
 import { dotDate } from "@/lib/date";
 import { toLatin } from "@/lib/latin";
 import { blankSections, sectionTitles } from "@/lib/sections";
 import { TONE_IDS, TONES } from "@/lib/tones";
-import { EFFECTS, MUSIC, type Effect, type BlockId, type InvitationData, type MusicId, type Person, type SectionId } from "@/lib/types";
-import { Area, Choice, Fold, Group, PhotoPicker, PhotoSlot, Rows, Select, Text } from "./fields";
+import { EFFECTS, MUSIC, type Effect, type BlockId, type InvitationData, type Person, type SectionId } from "@/lib/types";
+import { Area, Choice, Fold, Group, MapLink, PhotoPicker, PhotoSlot, Rows, Select, Text, SongPicker } from "./fields";
 import { Finish } from "./Finish";
+import { musicSrc } from "@/lib/music";
+import { ShareCard } from "@/components/ShareCard";
+import { shareCard } from "@/lib/share";
 import { removePhoto } from "./upload";
-import { missingFields, safeLink, safeMapUrl } from "@/lib/validate";
+import { missingFields, safeLink } from "@/lib/validate";
 
 const INTRO_NAMES = Object.fromEntries(Object.entries(INTROS).map(([id, x]) => [id, x.name])) as Record<IntroStyle, string>;
 
 type Doc = { templateId: TemplateId; data: InvitationData };
 /** Серверээс ирэх бүрэн байдал (app/api/invitations/[token]) */
-type Loaded = Doc & { slug: string; published: boolean; paid: boolean; version: number };
+type Loaded = Doc & { slug: string; published: boolean; paid: boolean; paidAmount: number; version: number };
 type SaveState = "saved" | "dirty" | "saving" | "error" | "conflict" | "locked";
 
 const SAVE_TEXT: Record<SaveState, string> = {
@@ -163,6 +166,7 @@ export function Editor({ token, code, siteUrl, initial }: {
   const [open, setOpen] = useState("");
   const [slug, setSlug] = useState(initial.slug);
   const [paid, setPaid] = useState(initial.paid);
+  const [paidAmount, setPaidAmount] = useState(initial.paidAmount);
   /** Мөрүүдийн байрыг шинэ мэдээлэлтэй хамт эхнээс нь зурна. */
   const [epoch, setEpoch] = useState(0);
   /** Нэмэгдэх бүрд урилгыг шинээр зурж, хөдөлгөөнийг эхнээс нь харуулна. */
@@ -176,6 +180,7 @@ export function Editor({ token, code, siteUrl, initial }: {
     if (now.published) return window.location.replace(`/my/${token}`);
     setSlug(now.slug);
     setPaid(now.paid);
+    setPaidAmount(now.paidAmount);
     if (adopt({ templateId: now.templateId, data: now.data }, now.version)) setEpoch((n) => n + 1);
   });
   // Хөтчийн “Буцах” товчоор хуучин хуулбар гарч ирж болох тул нээгдэх бүрд шинэ эсэхийг нь шалгана.
@@ -275,6 +280,7 @@ export function Editor({ token, code, siteUrl, initial }: {
     change((x) => ({ ...x, data: { ...x.data, reception: { ...x.data.reception, ...patch } } }));
   const titles = sectionTitles(c);
   const blank = blankSections(d, c.couple);
+  const card = shareCard(c, d);
   /** Жагсаалтын мөр: нэр, чагт, одоогийн байдал. */
   const part = (id: SectionId) => ({
     title: titles[id],
@@ -343,7 +349,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                             <span className="block aspect-[9/17] overflow-hidden rounded-lg border border-line group-aria-pressed:outline-3 group-aria-pressed:outline-offset-3 group-aria-pressed:outline-dark" aria-hidden="true">
                               <Cover templateId={t.id} data={d} />
                             </span>
-                            <span className="mt-3 block font-medium">{t.name}{t.id === doc.templateId && " (сонгосон)"}</span>
+                            <span className="mt-3 block font-medium">{t.name}{t.id === doc.templateId && " (сонгосон)"}{t.special && <span className="block text-[13.5px] font-normal text-blossom">Онцгой · {formatMnt(priceOf(t.id))}</span>}</span>
                           </button>
                         </li>
                       ))}
@@ -363,8 +369,10 @@ export function Editor({ token, code, siteUrl, initial }: {
                       </div>
                     </div>
                   </Group>
-                  <Group id="music" title="Хөгжим" on={!!d.music} onToggle={(on) => set({ music: on ? "clair-de-lune" : "" })} info={d.music ? MUSIC[d.music] : "Хөгжимгүй"}>
-                    <Select label="Хөгжим" value={d.music} options={{ "": "Байхгүй", ...MUSIC }} onChange={(music) => set({ music: music as MusicId | "" })} />
+                  <Group id="music" title="Хөгжим" on={!!d.music} onToggle={(on) => set({ music: on ? (d.song ? "own" : "clair-de-lune") : "" })} info={d.music === "own" ? d.songName || "Өөрийн дуу" : d.music ? MUSIC[d.music] : "Хөгжимгүй"}>
+                    <Select label="Хөгжим" value={d.music} options={{ "": "Байхгүй", ...MUSIC, ...(d.song && { own: `Өөрийн дуу: ${d.songName}` }) }} onChange={(music) => set({ music: music as InvitationData["music"] })} />
+                    <audio key={musicSrc(d)} src={musicSrc(d)} controls preload="none" className="h-11 w-full" aria-label="Сонгосон хөгжмийг сонсох" />
+                    <SongPicker token={token} name={d.songName} onUploaded={(song, songName) => set({ music: "own", song, songName })} />
                   </Group>
                   <Group id="cover" title="Нүүр: нэр, огноо, зураг" warn={lacks("cover")} info={lacks("cover") ? `Дутуу: ${missing.filter((m) => m.group === "cover").map((m) => m.label).join(", ")}` : [hostNames(c, d).join(", "), dotDate(d.date), d.time].join(" · ")}>
                     <div className="grid gap-x-6 gap-y-7 sm:grid-cols-2" onFocus={() => follow("names")}>
@@ -483,7 +491,7 @@ export function Editor({ token, code, siteUrl, initial }: {
                       <Text label={c.place} max={80} value={d.venue.name} onChange={(name) => setVenue({ name })} />
                       <Text label="Танхим" max={80} value={d.venue.hall} onChange={(hall) => setVenue({ hall })} />
                       <div className="sm:col-span-2"><Text label="Хаяг" max={200} value={d.venue.address} onChange={(address) => setVenue({ address })} /></div>
-                      <div className="sm:col-span-2"><Text label="Google Maps линк (заавал биш)" type="url" value={d.venue.mapUrl} onChange={(mapUrl) => setVenue({ mapUrl })} error={d.venue.mapUrl.trim() && !safeMapUrl(d.venue.mapUrl) ? "Google Maps-ийн линк биш байна. Google Maps дээр “Хуваалцах” дараад линкийг нь хуулж тавина уу." : ""} hint="“Зам заалгах” товч энэ линкийг нээнэ. Хоосон бол нэр, хаягаар хайна." /></div>
+                      <div className="sm:col-span-2"><MapLink venue={d.venue} onChange={(edit) => change((x) => ({ ...x, data: { ...x.data, venue: edit(x.data.venue) } }))} /></div>
                       <div className="grid gap-4 sm:col-span-2">
                         <Rows items={d.directions} max={6} empty={{ title: "", text: "" }} addLabel="Замын заавар нэмэх" rowName="зааврыг" onChange={setRows("directions")}>
                           {(x, up) => (<><Text label="Гарчиг" max={40} value={x.title} placeholder="Машинаар, Автобусаар, Зогсоол" onChange={(title) => up({ title })} /><Area label="Тайлбар" max={300} rows={2} value={x.text} onChange={(text) => up({ text })} /></>)}
@@ -553,8 +561,14 @@ export function Editor({ token, code, siteUrl, initial }: {
                     <PhotoSlot token={token} label="Зураг" value={d.endingPhoto} onChange={(endingPhoto) => set({ endingPhoto })} />
                     <Area label="Доорх үг" max={200} rows={3} value={d.endingText} onChange={(endingText) => set({ endingText })} />
                   </Group>
-                  <Group id="finish" last title={paid ? "Урилгаа нээх" : "Хаягаа сонгоод төлөх"} warn={missing.length > 0} info={missing.length ? `${missing.length} зүйл дутуу` : paid ? "Бэлэн" : formatMnt(PRICE_MNT)}>
-                  <Finish paid={paid} price={formatMnt(PRICE_MNT)} token={token} siteUrl={siteUrl} data={d} missing={missing} onMissing={reveal} twoPhotos={photoCount(template) === 2} flush={flush} slug={slug} setSlug={setSlug} />
+                  <Group id="share" title="Линк илгээхэд харагдах карт" info={card.own ? "Зураг, нэр, огноо, газар" : "Өөрийн зургаа оруулаарай"}>
+                    <p className="text-sm text-soft">Урилгынхаа линкийг чат, Instagram, Messenger-ээр илгээхэд ийм карт гарна. Үг нь нүүр, байршлын мэдээллээс өөрөө бичигдэнэ.</p>
+                    <ShareCard title={card.title} text={card.text} photo={card.photo} />
+                    <PhotoSlot token={token} label="Картын зураг (заавал биш)" value={d.sharePhoto} onChange={(sharePhoto) => set({ sharePhoto })} />
+                    <p className="text-sm text-soft">Сонгохгүй бол нүүр зураг тань гарна. Апп бүр зургийг өөр өөрөөр тайрдаг тул царай нь голдоо байгаа зураг тохиромжтой.</p>
+                  </Group>
+                  <Group id="finish" last title={paid ? "Урилгаа нээх" : "Хаягаа сонгоод төлөх"} warn={missing.length > 0} info={missing.length ? `${missing.length} зүйл дутуу` : paid ? "Бэлэн" : formatMnt(priceOf(doc.templateId))}>
+                  <Finish paid={paid} price={formatMnt(priceOf(doc.templateId))} short={paid && paidAmount < priceOf(doc.templateId) ? `“${template.name}” загвар ${formatMnt(priceOf(doc.templateId))}. Та ${formatMnt(paidAmount)} төлсөн тул “Загвар, өнгө, фонт” хэсгээс өөр загвар сонгоорой.` : ""} token={token} siteUrl={siteUrl} data={d} since={c.since} missing={missing} onMissing={reveal} twoPhotos={photoCount(template) === 2} flush={flush} slug={slug} setSlug={setSlug} />
                   <div className="mt-10 border-t border-line pt-7">
                     <h2 className="text-lg font-medium">Дараа үргэлжлүүлэх бол</h2>
                     <p className="mt-2 text-soft">Ноорог тань хадгалагдсан. Энэ төхөөрөмжөөс “Миний урилга” хуудсаар буцаж орно. Өөр төхөөрөмжөөс орох бол энэ хуудасны хаягийг хадгалаарай. Хаягийг мэдсэн хүн бүр ноорогийг засаж чадах тул зочдод битгий илгээгээрэй.</p>

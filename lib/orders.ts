@@ -1,10 +1,9 @@
 import { CATEGORIES } from "./categories";
-import { PRICE_MNT } from "./config";
 import { getEnv, isLocal } from "./env";
 import { orderCode, secretToken, shortId } from "./ids";
-import { checkInvoice, createInvoice, type BankLink, type QPayConfig } from "./qpay";
+import { cancelInvoice, checkInvoice, createInvoice, type BankLink, type QPayConfig } from "./qpay";
 import { starterData } from "./sample";
-import { TEMPLATES, type TemplateId } from "./templates";
+import { priceOf, TEMPLATES, type TemplateId } from "./templates";
 import type { OrderDetails } from "./types";
 import { setSlug } from "./slugs";
 import { missingForPublish, sanitizeInvitation } from "./validate";
@@ -63,7 +62,7 @@ export async function createOrder(templateId: TemplateId, details: OrderDetails)
     DB.prepare(
       `INSERT INTO orders (id, token, callback_key, phone, template_id, amount, invoice_id, qr_text, bank_links, details, created_at)
        VALUES (?, ?, ?, '', ?, ?, '', '', '[]', ?, ?)`,
-    ).bind(id, token, secretToken(), templateId, PRICE_MNT, JSON.stringify(details), now),
+    ).bind(id, token, secretToken(), templateId, priceOf(templateId), JSON.stringify(details), now),
     DB.prepare(
       `INSERT INTO invitations (id, order_id, slug, template_id, data, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -74,26 +73,35 @@ export async function createOrder(templateId: TemplateId, details: OrderDetails)
   return token;
 }
 
-/** Утсыг хадгалж, нэхэмжлэхийг ганц удаа үүсгэнэ. Дахин дуудвал өмнөх нэхэмжлэх хүчинтэй үлдэнэ. */
-export async function prepareInvoice(order: Order, phone: string): Promise<void> {
+/**
+ * Утсыг хадгалж, нэхэмжлэхийг ганц удаа үүсгэнэ. Дахин дуудвал өмнөх нэхэмжлэх хүчинтэй үлдэнэ.
+ * Дундуур нь өөр үнэтэй загвар сонгосон бол хуучныг хүчингүй болгож, шинээр гаргана.
+ */
+export async function prepareInvoice(order: Order, phone: string, price: number): Promise<void> {
   const env = await getEnv();
   await env.DB.prepare("UPDATE orders SET phone = ? WHERE id = ?").bind(phone, order.id).run();
-  if (order.invoice_id) return;
+  if (order.invoice_id && order.amount === price) return;
   const cfg = paymentConfig(env);
+  if (order.invoice_id) {
+    // Хуучин QR-аар аль хэдийн төлсөн байж болно. Тийм бол дахин төлүүлэхгүй.
+    if (await verifyPayment(order)) return;
+    if (cfg) await cancelInvoice(cfg, order.invoice_id);
+    // Шинэ нь үүсээгүй ч цуцлагдсан QR хэрэглэгчид дахин харагдахгүй.
+    await env.DB.prepare("UPDATE orders SET invoice_id = '', qr_text = '', bank_links = '[]' WHERE id = ? AND invoice_id = ? AND status = 'pending'").bind(order.id, order.invoice_id).run();
+  }
+  const number = `${order.id}-${Date.now().toString(36)}`;
   let invoice: { invoiceId: string; qrText: string; bankLinks: BankLink[] };
   if (cfg) {
     const callback = new URL("/api/qpay/callback", env.SITE_URL);
     callback.searchParams.set("order", order.id);
     callback.searchParams.set("key", order.callback_key);
-    invoice = await createInvoice(cfg, { orderId: order.id, phone, amount: PRICE_MNT, callbackUrl: callback.toString() });
+    invoice = await createInvoice(cfg, { orderId: order.id, number, phone, amount: price, callbackUrl: callback.toString() });
   } else {
-    invoice = { invoiceId: `mock-${order.id}`, qrText: `TURSHILT ${order.id}`, bankLinks: [] };
+    invoice = { invoiceId: `mock-${number}`, qrText: `TURSHILT ${order.id}`, bankLinks: [] };
   }
   // Зэрэг ирсэн хоёр хүсэлтийн эхнийх нь л үлдэнэ: хэрэглэгчид харагдах QR, шалгах нэхэмжлэх үргэлж нэг.
-  await env.DB.prepare(
-    "UPDATE orders SET invoice_id = ?, qr_text = ?, bank_links = ?, amount = ? WHERE id = ? AND invoice_id = ''",
-  )
-    .bind(invoice.invoiceId, invoice.qrText, JSON.stringify(invoice.bankLinks), PRICE_MNT, order.id)
+  await env.DB.prepare("UPDATE orders SET invoice_id = ?, qr_text = ?, bank_links = ?, amount = ? WHERE id = ? AND invoice_id = '' AND status = 'pending'")
+    .bind(invoice.invoiceId, invoice.qrText, JSON.stringify(invoice.bankLinks), price, order.id)
     .run();
 }
 
@@ -112,15 +120,15 @@ export async function recoverToken(code: string, phone: string): Promise<string 
   return row?.token ?? null;
 }
 
-/** Төлөгдсөн болгож, урилгыг зочдод нээнэ. Мэдээлэл нь дутуу бол нээхгүй, бөглөх боломжтой хэвээр үлдээнэ. Олон удаа дуудахад аюулгүй. */
+/** Төлөгдсөн болгож, урилгыг зочдод нээнэ. Мэдээлэл нь дутуу, эсвэл төлсөн нь загварынх нь үнэд хүрэхгүй бол нээхгүй, засах боломжтой хэвээр үлдээнэ. Олон удаа дуудахад аюулгүй. */
 async function markPaid(order: Order, paymentId: string | null) {
   const { DB } = await getEnv();
   const inv = await DB.prepare("SELECT id, template_id, data FROM invitations WHERE order_id = ?")
     .bind(order.id)
     .first<{ id: string; template_id: TemplateId; data: string }>();
-  const ready = inv && !missingForPublish(sanitizeInvitation(JSON.parse(inv.data), inv.id), CATEGORIES[TEMPLATES[inv.template_id].category]).length;
+  const ready = inv && order.amount >= priceOf(inv.template_id) && !missingForPublish(sanitizeInvitation(JSON.parse(inv.data), inv.id), CATEGORIES[TEMPLATES[inv.template_id].category]).length;
   await DB.batch([
-    ...(ready ? [DB.prepare("UPDATE invitations SET published = 1 WHERE order_id = ? AND EXISTS (SELECT 1 FROM orders WHERE id = order_id AND status = 'pending')").bind(order.id)] : []),
+    ...(ready ? [DB.prepare("UPDATE invitations SET published = 1 WHERE order_id = ? AND template_id = ? AND EXISTS (SELECT 1 FROM orders WHERE id = order_id AND status = 'pending')").bind(order.id, inv.template_id)] : []),
     DB.prepare("UPDATE orders SET status = 'paid', paid_at = ?, payment_id = ? WHERE id = ? AND status = 'pending'").bind(Date.now(), paymentId, order.id),
   ]);
 }
@@ -135,6 +143,16 @@ async function verifyPayment(order: Order): Promise<boolean> {
   const result = await checkInvoice(cfg, order.invoice_id, order.amount);
   if (result.paid) await markPaid(order, result.paymentId);
   return result.paid;
+}
+
+/** Устгахын өмнө: төлөөгүйг нь QPay-ээс дахин лавлаж, QR-ыг нь хүчингүй болгоно. false = төлчихсөн байсан. */
+export async function settleUnpaid(order: Order): Promise<boolean> {
+  if (order.status === "paid") return false;
+  if (!order.invoice_id) return true;
+  if (await verifyPayment(order)) return false;
+  const cfg = paymentConfig(await getEnv());
+  if (cfg) await cancelInvoice(cfg, order.invoice_id);
+  return true;
 }
 
 /** null = ийм захиалга байхгүй. */

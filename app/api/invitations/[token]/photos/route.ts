@@ -5,12 +5,12 @@ import { invitationByToken } from "@/lib/invitations";
 
 type Ctx = RouteContext<"/api/invitations/[token]/photos">;
 
-const MAX_BYTES = 4_000_000;
+const MAX_BYTES = 1_500_000;
 const MAX_PHOTOS = 60;
 
 /** Хөтөч зургийг багасгаж JPEG болгоод илгээнэ (components/editor/upload.ts). */
 export async function POST(req: Request, ctx: Ctx) {
-  if (await limited(req, "photo", "PHOTO_LIMIT")) return fail(429, TOO_MANY);
+  if (await limited(req, "photo", "BULK_LIMIT")) return fail(429, TOO_MANY);
   const inv = await invitationByToken((await ctx.params).token);
   if (!inv) return fail(404, "Урилга олдсонгүй.");
   if (inv.published) return fail(423, LOCKED);

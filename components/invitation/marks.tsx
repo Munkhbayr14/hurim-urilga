@@ -120,6 +120,12 @@ const marks: Record<MarkId, ReactNode> = {
       <Line d="M66 18V14A4 4 0 0 1 74 14V18M66 42V46A4 4 0 0 0 74 46V42M58 26H54A4 4 0 0 0 54 34H58M82 26H86A4 4 0 0 1 86 34H82" i={6} w={1.8} />
     </g>
   ),
+  gleam: (
+    <>
+      <Line d="M52 30H8" w={0.7} /><Line d="M88 30H132" w={0.7} />
+      <g className={s.twinkle}><Line d="M70 42C70 34 74 31 82 30C74 29 70 26 70 18C70 26 66 29 58 30C66 31 70 34 70 42Z" i={4} w={1.1} /></g>
+    </>
+  ),
 };
 
 export const Mark = ({ id, className }: { id: MarkId; className?: string }) => (

@@ -7,8 +7,8 @@ import { sanitizeInvitation } from "@/lib/validate";
 export async function GET(_req: Request, ctx: RouteContext<"/api/invitations/[token]">) {
   const inv = await invitationByToken((await ctx.params).token);
   if (!inv) return fail(404, "Урилга олдсонгүй.");
-  const { templateId, data, slug, published, paid, version } = inv;
-  return Response.json({ templateId, data, slug, published, paid, version }, { headers: { "Cache-Control": "no-store" } });
+  const { templateId, data, slug, published, paid, paidAmount, version } = inv;
+  return Response.json({ templateId, data, slug, published, paid, paidAmount, version }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function PUT(req: Request, ctx: RouteContext<"/api/invitations/[token]">) {

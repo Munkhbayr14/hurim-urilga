@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { flushSync } from "react-dom";
 import { daysLeft, startsAt, timeAgoDate } from "@/lib/date";
 import type { GalleryId } from "@/lib/inside";
-import type { MusicId, Wish } from "@/lib/types";
+import type { Wish } from "@/lib/types";
 import s from "./invitation.module.css";
 import { growFrom, Lightbox } from "./Lightbox";
 import { Heart, Icon } from "./ornaments";
@@ -33,7 +33,7 @@ export function Countdown({ date, time, names, until }: { date: string; time: st
       <div className={s.countdown} role="timer" aria-label="Үлдсэн хугацаа">
         {cells.map(([label, value]) => (
           <div key={label}>
-            <strong>{value ?? "–"}</strong>
+            <strong key={value}>{value ?? "–"}</strong>
             <span>{label}</span>
           </div>
         ))}
@@ -91,7 +91,7 @@ export function Popup({ trigger, title, between = false, children }: { trigger: 
  * auto бол урилга нээгдмэгц тоглоно. Хөтөч зөвшөөрөхгүй бол (ихэнх утас ингэдэг)
  * зочны дэлгэцэнд хүрэх эхний мөчид эхэлнэ.
  */
-export function Music({ track, auto }: { track: MusicId; auto: boolean }) {
+export function Music({ src, auto }: { src: string; auto: boolean }) {
   const audio = useRef<HTMLAudioElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -121,7 +121,7 @@ export function Music({ track, auto }: { track: MusicId; auto: boolean }) {
   return (
     <div className={s.music} data-music="">
       {waiting && <p className={s.toast}>Дэлгэц дээр дарахад хөгжим эхэлнэ</p>}
-      <audio ref={audio} src={`/music/${track}.m4a`} loop preload={auto ? "auto" : "none"} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+      <audio ref={audio} src={src} loop preload={auto ? "auto" : "none"} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
       <button
         ref={button}
         type="button"
@@ -137,6 +137,18 @@ export function Music({ track, auto }: { track: MusicId; auto: boolean }) {
       </button>
     </div>
   );
+}
+
+/** still: засвар дээр хуруу газрын зурагт биш, урилгыг гүйлгэж, хэсгийг нээнэ. */
+export function VenueMap({ src, title, still }: { src: string; title: string; still: boolean }) {
+  const [shown, setShown] = useState(src);
+  // Нэр, хаягаа бичиж байх зуур үсэг бүрд дахин ачаалахгүй.
+  useEffect(() => {
+    const t = setTimeout(() => setShown(src), 900);
+    return () => clearTimeout(t);
+  }, [src]);
+  // key: хаяг солиход шинээр зурна. Эс бөгөөс хөтчийн “Буцах” товч газрын зураг дотор явна.
+  return <iframe key={shown} className={s.map} src={shown} title={title} loading="lazy" style={still ? { pointerEvents: "none" } : undefined} />;
 }
 
 const FIRST_PHOTOS = 9;

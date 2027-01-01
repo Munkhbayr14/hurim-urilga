@@ -1,9 +1,11 @@
 /**
+ * Загваруудын үндсэн фонт нь Raleway: covers.module.css, invitation.module.css-ийн эхэнд.
  * Захиалагчийн сонгох үсгийн фонтууд. Файл нь app/fonts.ts-д.
  * script бол зөвхөн нэр, гарчиг солигдоно: жижиг бичвэр нь гар бичмэлээр уншигдахгүй.
  * size = x үсгийн өндөр (font-size-adjust). Фонт бүр нүдэнд ойролцоо хэмжээтэй харагдана.
  */
 export const FONTS = {
+  soft: { name: "Зөөлөн", family: "--font-shantell-sans", body: "--font-text", size: null, script: false },
   comfortaa: { name: "Дугуй", family: "--font-comfortaa", size: 0.49, script: false },
   pangolin: { name: "Хүүхдийн", family: "--font-pangolin", size: 0.5, script: false },
   badscript: { name: "Нарийн бичмэл", family: "--font-script", size: null, script: true },
@@ -21,14 +23,16 @@ export type FontId = keyof typeof FONTS;
 export const FONT_IDS = Object.keys(FONTS) as FontId[];
 export const isFontId = (v: unknown): v is FontId => typeof v === "string" && Object.hasOwn(FONTS, v);
 
-/** Сонгосон фонтыг урилга, нүүрт дамжуулах CSS хувьсагчууд. Хоосон бол загварын өөрийн фонтууд (css дэх анхны утга). */
+/**
+ * Сонгосон фонтыг урилга, нүүрт дамжуулах CSS хувьсагчууд. Хоосон бол загварын үндсэн фонт.
+ * --slant: нэрийг зөвхөн үндсэн фонтоор налуулна.
+ */
 export function fontVars(id: FontId | ""): Record<string, string> {
   if (!id) return {};
-  const { family, size, script } = FONTS[id];
+  const { family, size, script, body = family }: { family: string; size: number | null; script: boolean; body?: string } = FONTS[id];
   const fit = String(size ?? "none");
   return {
-    "--head": `var(${family})`, "--head-fit": fit,
-    "--hand": `var(${family})`,
-    ...(!script && { "--body": `var(${family})`, "--body-fit": fit }),
+    "--head": `var(${family})`, "--head-fit": fit, "--hand": `var(${family})`, "--slant": "normal",
+    ...(!script && { "--body": `var(${body})`, "--body-fit": fit }),
   };
 }

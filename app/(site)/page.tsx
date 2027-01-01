@@ -7,10 +7,10 @@ import { Sparkles } from "@/components/site/Sparkles";
 import { Drift, Price, Rise } from "@/components/site/Move";
 import { SlugStart } from "@/components/site/SlugStart";
 import { CATEGORIES } from "@/lib/categories";
-import { formatMnt, PRICE_MNT } from "@/lib/config";
+import { formatMnt, PRICE_MNT, SPECIAL_PRICE_MNT } from "@/lib/config";
 import { NEWS } from "@/lib/news";
 import { sampleData } from "@/lib/sample";
-import { TEMPLATE_LIST, TEMPLATES, type TemplateId } from "@/lib/templates";
+import { priceOf, TEMPLATE_LIST, TEMPLATES, type TemplateId } from "@/lib/templates";
 
 const REASONS: { big: string; label: string; icon: IconName; text: string }[] = [
   { big: "3 алхам", label: "Сонгоно, засна, илгээнэ", icon: "timer", text: "Урилгаа өөрөө засаж үзээд,\nтаалагдвал төлж илгээнэ." },
@@ -28,6 +28,7 @@ const INCLUDED: { text: string; tag: string }[] = [
 ];
 
 const RAIL: { id: TemplateId; text: string }[] = [
+  { id: "yargui", text: "Нил ягаан дэлбээ эхнээсээ дуустал хуудас даган зөөлөн унана.\n\nНэрс нь үсэг үсгээрээ тодорч, нарийхан налуу бичигтэй. Цайвар дэвсгэртэй студийн зурагт хамгийн сайхан зохино." },
   { id: "terelj", text: "Хамгийн дуртай ганц зургаа онцолмоор байвал энэ загвар таарна.\n\nЗургийн доор зөвхөн хоёр нэр, огноо байрлана. Зөөлөн шаргал дэвсгэр нь цайвар хувцастай зурагт сайхан зохицдог." },
   { id: "khukh", text: "Хүүхдийн даахь үргээх ёслолд зориулсан.\n\nТоргон хадаг дэлгэц дүүрэн намирна. Зураг шаардлагагүй тул нэр, огноогоо бичээд л илгээхэд болно." },
   { id: "bayar", text: "Том үсэг, тод өнгөтэй. Нээмэгц юуны баяр болох нь шууд харагдана.\n\nХүүхдийн төрсөн өдөрт ч, найзуудын үдэшлэгт ч тохирно." },
@@ -48,7 +49,7 @@ export default function Home() {
           <Drift src="/samples/hero-hands.webp" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-[62%_50%]" />
           <div className="absolute inset-0 -z-10 bg-[#2a201a]/60" />
           <div className="px-5 pb-[124px]">
-            <Rise now><h1 className="display text-[clamp(2rem,3.5vw,3.3rem)]">Баяраа хуваалцъя</h1></Rise>
+            <Rise now><h1 className="display text-[clamp(2rem,3.5vw,3.3rem)]">Sharing our love</h1></Rise>
             <Rise now delay={0.25} className="mt-9 text-[15.5px] leading-7 lg:mt-[62px]">
               <p>Өөрийн зураг, үгээр бүтээсэн<br />цахим урилга</p>
             </Rise>
@@ -84,7 +85,8 @@ export default function Home() {
             <Rise><h2 className="text-[18px] lg:text-[20px]">Бүх зүйл багтсан нэг урилгын үнэ</h2></Rise>
             <Rise delay={0.1}>
               <p className="mt-6 font-cute text-[42px] leading-[60px] font-light tabular-nums lg:text-[48px]"><Price amount={PRICE_MNT} /></p>
-              <p className="mt-6 text-[15px] text-[#74595c]">Нэг удаа төлнө. Нэмэлт төлбөр гарахгүй.</p>
+              <p className="mt-3 text-[15px] text-[#74595c]">Онцгой загвар {formatMnt(SPECIAL_PRICE_MNT)}</p>
+              <p className="mt-4 text-[15px] text-[#74595c]">Нэг удаа төлнө. Нэмэлт төлбөр гарахгүй.</p>
             </Rise>
             <Rise delay={0.15} className="mt-9 rounded-2xl bg-paper px-5 py-[22px] text-left shadow-[0_10px_24px_rgb(120_70_78/0.1)] sm:px-6">
               <ul>
@@ -102,7 +104,7 @@ export default function Home() {
         <section className="overflow-hidden bg-mist pt-14 pb-16 lg:pt-20 lg:pb-24">
           <Rise className="px-5 text-center">
             <h2 className="text-[18px] lg:text-[20px]">Дөрвөн төрлийн баярт тохирсон загварууд</h2>
-            <p className="mt-9 inline-grid min-h-12 place-items-center rounded bg-petal px-4 text-[15px]">Нийт {TEMPLATE_LIST.length} загвар · Нэг урилга {formatMnt(PRICE_MNT)}</p>
+            <p className="mt-9 inline-grid min-h-12 place-items-center rounded bg-petal px-4 text-[15px]">Нийт {TEMPLATE_LIST.length} загвар · Нэг урилга {formatMnt(PRICE_MNT)}-өөс</p>
           </Rise>
           <div className="mt-16 [mask-image:linear-gradient(90deg,transparent,#000_9%,#000_91%,transparent)] motion-reduce:overflow-x-auto lg:mt-[92px]">
             <div className="slide pb-3 [--slide:80s]">
@@ -118,7 +120,7 @@ export default function Home() {
                             <p className="text-[13.5px] text-blossom">{CATEGORIES[t.category].name}</p>
                             <h3 className="mt-3 text-[15px]">{t.name}</h3>
                             <p className="mt-1.5 flex-1 pb-8 text-[13.5px] leading-5 whitespace-pre-line">{text}</p>
-                            <p className="flex justify-between text-[13.5px]"><span className="font-medium">Загвар үзэх</span><span className="text-soft">{formatMnt(PRICE_MNT)}</span></p>
+                            <p className="flex justify-between text-[13.5px]"><span className="font-medium">Загвар үзэх</span><span className={t.special ? "text-blossom" : "text-soft"}>{t.special && "Онцгой · "}{formatMnt(priceOf(id))}</span></p>
                           </div>
                         </Link>
                       </li>
@@ -157,7 +159,7 @@ export default function Home() {
 
         <BuyBar>
           <p className="absolute bottom-full left-1/2 flex -translate-x-1/2 gap-7 rounded-lg bg-[#f7f2f1] px-3.5 py-[7px] text-[13px] whitespace-nowrap shadow-[0_2px_6px_rgb(0_0_0/0.06)] max-md:hidden">
-            <span className="text-blossom"><span aria-hidden="true">★ </span>{formatMnt(PRICE_MNT)}</span>
+            <span className="text-blossom"><span aria-hidden="true">★ </span>{formatMnt(PRICE_MNT)}-өөс</span>
             <span><span className="text-blossom">Нэг удаа</span> төлж, линкээ шууд авна</span>
           </p>
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(255_255_255/0),rgb(255_255_255/0.95)_26%)]" />
@@ -168,8 +170,8 @@ export default function Home() {
             </p>
             <div className="flex gap-1 text-[15px] max-md:w-full">
               <Link href="/guide" className="grid min-h-[52px] place-items-center rounded-xl bg-petal px-5 font-medium hover:bg-petal-deep max-md:flex-1 max-[359px]:px-2">Заавар</Link>
-              <Link href="/templates" className="flex min-h-[52px] items-center justify-center gap-3.5 rounded-xl bg-dark pr-5 pl-3.5 font-medium text-white hover:bg-deeper max-md:flex-2">
-                <span className="rounded-full bg-[#b9727e] px-2.5 py-0.5 text-[13.5px]">{formatMnt(PRICE_MNT)}</span>Урилга хийх
+              <Link href="/templates" className="flex min-h-[52px] items-center justify-center gap-3.5 rounded-xl bg-dark pr-5 pl-3.5 font-medium whitespace-nowrap text-white max-sm:gap-2 max-sm:px-2.5 hover:bg-deeper max-md:flex-2">
+                <span className="rounded-full bg-[#b9727e] px-2.5 py-0.5 text-[13.5px]">{formatMnt(PRICE_MNT)}<span className="max-[379px]:hidden">-өөс</span></span>Урилга хийх
               </Link>
             </div>
           </div>

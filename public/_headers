@@ -4,3 +4,7 @@
   Cache-Control: public,max-age=604800
 /music/*
   Cache-Control: public,max-age=604800
+/share/*
+  Cache-Control: public,max-age=604800
+/news/*
+  Cache-Control: public,max-age=604800

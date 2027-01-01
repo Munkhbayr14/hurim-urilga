@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Icon } from "@/components/invitation/ornaments";
-import { formatMnt, PRICE_MNT, SITE_NAME, SUPPORT } from "@/lib/config";
+import { formatMnt, PRICE_MNT, SITE_NAME, SPECIAL_PRICE_MNT, SUPPORT } from "@/lib/config";
 import { Menu, Nav } from "./Nav";
 import { Sparkles } from "./Sparkles";
 
-const SLOGAN = "Хайртай бүхнээ нэг дор цуглуулах баярт өдөрт тань";
+const SLOGAN = "Хамгийн нандин мөчийн тань эхний хуудас";
 
 export function Header() {
   return (
@@ -99,7 +99,7 @@ export function Footer() {
         </ul>
         <div className="mt-3.5 flex flex-wrap justify-between gap-x-10 gap-y-1 text-[13px] leading-6 text-soft">
           <div>
-            <p>Нэг урилга {formatMnt(PRICE_MNT)} · Нэг удаагийн төлбөр · QPay</p>
+            <p>Нэг урилга {formatMnt(PRICE_MNT)} · Онцгой загвар {formatMnt(SPECIAL_PRICE_MNT)} · Нэг удаагийн төлбөр · QPay</p>
             <p>
               Хурим · Төрсөн өдөр · Шинэ жил · Даахь үргээх
               {contacts().map((c) => <span key={c.href}> · <a className="hover:underline" href={c.href}>{c.label}</a></span>)}

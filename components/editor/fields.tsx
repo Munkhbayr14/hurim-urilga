@@ -1,9 +1,12 @@
 "use client";
 
-import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/invitation/ornaments";
-import { errorText } from "@/lib/client";
-import { uploadPhoto } from "./upload";
+import { api, errorText } from "@/lib/client";
+import { linkIn, placeOf } from "@/lib/map";
+import type { InvitationData } from "@/lib/types";
+import { safeMapUrl } from "@/lib/validate";
+import { uploadPhoto, uploadSong } from "./upload";
 
 /** Хэсгүүд урилга дээр гарах дарааллаараа нэг жагсаалтад байрлаж, нэг нэгээрээ нээгдэнэ. */
 export const Fold = createContext<{ open: string; setOpen: (id: string) => void; /** Дараагийн хэсэг рүү */ next: (id: string) => void; /** Урилга дээр тэр хэсгийг харуулна */ follow: (id: string) => void }>({ open: "", setOpen: () => {}, next: () => {}, follow: () => {} });
@@ -71,6 +74,51 @@ export function Text({ label, value, onChange, max, type = "text", hint, error =
       <input id={id} type={type} value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="field" aria-invalid={!!error} aria-describedby={hint || error ? `${id}-h` : undefined} />
       {(error || hint) && <p id={`${id}-h`} className={`mt-1.5 text-sm ${error ? "text-danger" : "text-soft"}`}>{error || hint}</p>}
     </div>
+  );
+}
+
+type Venue = InvitationData["venue"];
+
+/** Google Maps линк. Тавимагц яг байршлыг нь олж, урилга дээр шууд харуулна. */
+export function MapLink({ venue, onChange }: { venue: Venue; onChange: (edit: (v: Venue) => Venue) => void }) {
+  const link = safeMapUrl(venue.mapUrl);
+  /** Байршил нь олдоогүй линк */
+  const [missed, setMissed] = useState("");
+  const wanted = link && !venue.pin ? link : "";
+  /** Нэрээ хараахан бичээгүй бол Google дээрх нэрийг нь тавина. */
+  const place = (found: ReturnType<typeof placeOf>) => (v: Venue): Venue => ({ ...v, pin: found.pin, name: v.name.trim() ? v.name : found.name.slice(0, 80) });
+  const onFound = useEffectEvent((found: ReturnType<typeof placeOf>) => {
+    if (!found.pin) setMissed(wanted);
+    if (found.pin || found.name) onChange((v) => (safeMapUrl(v.mapUrl) === wanted ? place(found)(v) : v));
+  });
+  useEffect(() => {
+    if (!wanted) return;
+    let left = false;
+    const t = setTimeout(() => {
+      api<ReturnType<typeof placeOf>>(`/api/map?${new URLSearchParams({ url: wanted })}`).then((found) => { if (!left) onFound(found); }, () => { if (!left) setMissed(wanted); });
+    }, 400);
+    return () => {
+      left = true;
+      clearTimeout(t);
+    };
+  }, [wanted]);
+  return (
+    <Text
+      label="Google Maps линк (заавал биш)"
+      value={venue.mapUrl}
+      placeholder="https://maps.app.goo.gl/…"
+      onChange={(text) => {
+        const mapUrl = linkIn(text);
+        onChange((v) => place(placeOf(safeMapUrl(mapUrl)))({ ...v, mapUrl }));
+      }}
+      error={venue.mapUrl.trim() && !link ? "Google Maps-ийн линк биш байна. Google Maps дээр “Хуваалцах” дараад линкийг нь хуулж тавина уу." : ""}
+      hint={
+        !link ? "Google Maps дээр газраа олоод “Хуваалцах” дараад линкийг нь энд тавихад байршил урилга дээр шууд гарна."
+          : venue.pin ? "Байршил урилга дээр гарлаа."
+            : missed === link ? "Энэ линкнээс яг байршлыг олж чадсангүй. Газрын зураг нэр, хаягаар хайж гарна. Google Maps дээр газрынхаа нэр дээр дарж байгаад дахин хуваалцаад үзээрэй."
+              : "Байршлыг хайж байна"
+      }
+    />
   );
 }
 
@@ -199,6 +247,50 @@ export function PhotoPicker({ token, label, multiple = false, limit = 1, onUploa
         {progress || label}
       </label>
       <p role="alert" className="mt-2 text-danger empty:hidden">{error}</p>
+    </div>
+  );
+}
+
+/** Өөрийн MP3 дуу оруулах товч. */
+export function SongPicker({ token, name, onUploaded }: { token: string; /** Оруулсан файлын нэр */ name: string; onUploaded: (path: string, name: string) => void }) {
+  const id = useId();
+  /** Хоосон биш бол ажиллаж байна */
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  async function pick(file: File) {
+    setBusy("Дууг оруулж байна");
+    setError("");
+    try {
+      onUploaded(await uploadSong(token, file, (share) => setBusy(`Дууг багасгаж байна ${Math.round(share * 100)}%`)), file.name.replace(/\.[a-z0-9]{2,4}$/i, ""));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <div>
+      <p className="text-[15px] font-medium">Өөрийн дуу</p>
+      {name && <p className="mt-1 text-[14.5px] break-words text-soft">{name}</p>}
+      <input
+        id={id}
+        type="file"
+        accept="audio/*,.mp3,.m4a"
+        disabled={!!busy}
+        className="peer sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void pick(file);
+        }}
+      />
+      <label htmlFor={id} className="btn btn-quiet mt-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-dark peer-disabled:opacity-60">
+        {busy || (name ? "Өөр дуу сонгох" : "MP3 дуу сонгох")}
+      </label>
+      <p role="alert" className="mt-2 text-danger empty:hidden">{error}</p>
+      <p className="mt-2 text-sm text-soft">Том файлыг өөрөө багасгана. 5 минутаас урт дууны эхний 5 минут нь тоглоно. Ашиглах эрхтэй дуугаа оруулаарай.</p>
     </div>
   );
 }

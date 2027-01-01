@@ -1,7 +1,10 @@
 import type { CSSProperties } from "react";
 import { FONT_IDS, FONTS, type FontId } from "@/lib/fonts";
 
-const look = (id: FontId): CSSProperties => ({ fontFamily: `var(${FONTS[id].family})`, fontSizeAdjust: FONTS[id].size ?? "none" });
+const look = (id: FontId | ""): CSSProperties => {
+  const { family, size } = FONTS[id || "raleway"];
+  return { fontFamily: `var(${family})`, fontSizeAdjust: size ?? "none", ...(!id && { fontStyle: "italic" }) };
+};
 
 /** Үсгийн фонтыг нэрээр нь биш, өөрийнх нь бичгээр харж сонгоно. names нь урилга дээрх нэрс: товчинд багтах богиныг нь харуулна. */
 export function FontPicker({ value, names, onPick }: {
@@ -21,7 +24,7 @@ export function FontPicker({ value, names, onPick }: {
             onClick={() => onPick(id)}
             className="w-[124px] min-w-0 shrink-0 cursor-pointer snap-start scroll-ml-5 rounded-md border border-line bg-paper px-2 py-2 text-center hover:bg-milk aria-pressed:border-dark aria-pressed:bg-blush lg:w-auto"
           >
-            <span aria-hidden="true" className={`block truncate text-[18px] leading-[30px] ${id ? "" : "font-cute font-light"}`} style={id ? look(id) : undefined}>{sample}</span>
+            <span aria-hidden="true" className="block truncate text-[18px] leading-[30px] font-light" style={look(id)}>{sample}</span>
             <span className="block truncate text-[12.5px] leading-[18px] text-soft">{id ? FONTS[id].name : "Загварын өөрийн"}</span>
           </button>
         ))}

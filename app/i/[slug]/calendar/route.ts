@@ -1,4 +1,5 @@
 import { CATEGORIES, invitationTitle } from "@/lib/categories";
+import { isClosed } from "@/lib/date";
 import { getEnv } from "@/lib/env";
 import { icsEvent } from "@/lib/ics";
 import { publishedBySlug } from "@/lib/invitations";
@@ -7,7 +8,7 @@ import { TEMPLATES } from "@/lib/templates";
 /** Зочны утасны хуанлид нэмэх файл. */
 export async function GET(_req: Request, ctx: RouteContext<"/i/[slug]/calendar">) {
   const inv = await publishedBySlug((await ctx.params).slug);
-  if (!inv?.data.date) return new Response("Урилга олдсонгүй.", { status: 404 });
+  if (!inv?.data.date || isClosed(inv.data)) return new Response("Урилга олдсонгүй.", { status: 404 });
   const { SITE_URL } = await getEnv();
   const d = inv.data;
   const body = icsEvent({

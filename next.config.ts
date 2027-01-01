@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 
 const nextConfig: NextConfig = {
+  // Messenger, Viber зэрэг апп линкний зураг, гарчгийг зөвхөн <head>-ээс уншдаг. Бүгдийг нь нэрээр нь таних боломжгүй тул үргэлж тэнд гаргана.
+  htmlLimitedBots: /.*/,
   turbopack: {
     rules: {
       "*.css": {

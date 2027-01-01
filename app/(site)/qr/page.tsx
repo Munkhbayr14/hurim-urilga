@@ -45,7 +45,7 @@ export default async function QrPage() {
           <h1 className="mt-4 text-[26px] leading-[1.35] lg:text-[33px] lg:leading-[46px]">Цаасан урилгаасаа<br />цахим урилгаа нээгээрэй.</h1>
           <p className="mt-5 max-w-[44ch] text-[14.5px] text-[#6f625e]">QR кодоо цаасан урилга, ширээний картан дээрээ хэвлүүлбэл зочид утсаараа шууд нээнэ.</p>
         </div>
-        <QrPicker sample={sample} price={formatMnt(PRICE_MNT)} />
+        <QrPicker sample={sample} price={`${formatMnt(PRICE_MNT)}-өөс`} />
       </section>
 
       <section className="rounded-[28px] bg-shell">
@@ -111,7 +111,7 @@ export default async function QrPage() {
           <h2 className="mt-5 text-[22px] leading-[1.5] lg:text-[27px] lg:leading-[44px]">Урилгаа хийгээд,<br />QR кодоо хэвлүүлээрэй.</h2>
           <p className="mt-5 text-[15.5px] text-[#6f625e]">Таалагдсан урилгаа төлмөгц линк, QR код хоёул бэлэн болно.</p>
           <Link href="/templates" className="btn-petal mt-5 min-h-14 w-full max-w-[360px] shadow-none">Загвараа сонгох</Link>
-          <p className="mt-4 text-[14.5px] text-[#6f625e]">{formatMnt(PRICE_MNT)} · Нэг урилга, нэг QR · Нэмэлт төлбөргүй</p>
+          <p className="mt-4 text-[14.5px] text-[#6f625e]">{formatMnt(PRICE_MNT)}-өөс · Нэг урилга, нэг QR · Нэмэлт төлбөргүй</p>
         </div>
       </section>
 

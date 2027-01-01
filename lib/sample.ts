@@ -2,7 +2,7 @@ import { CATEGORIES, type CategoryId } from "./categories.ts";
 import { introPhrase } from "./intro.ts";
 import { toLatin } from "./latin.ts";
 import { TEMPLATES, templatesOf, type TemplateId } from "./templates.ts";
-import type { InvitationData, OrderDetails, Wish } from "./types.ts";
+import type { InvitationData, OrderDetails, SectionId, Wish } from "./types.ts";
 
 const p = (name: string) => `/samples/${name}.webp`;
 
@@ -26,6 +26,7 @@ const SAMPLES: Record<TemplateId, Sample> = {
   onon: { a: "Баяр", b: "Ариун", date: "2027-08-07", time: "17:00", cover: "lawn-laugh", second: "orchid-pair" },
   bulgan: { a: "Санчир", b: "Уянга", date: "2027-06-12", time: "14:00", cover: "sky-lift", second: "shades-point" },
   naran: { a: "Жавхлан", b: "Нандин", date: "2027-06-26", time: "14:00", cover: "hands-green", second: "lawn-laugh" },
+  yargui: { a: "Хонгор", b: "Цэлмэг", date: "2027-09-18", time: "16:00", cover: "flower-kiss", second: "light-gaze" },
   bombolog: { a: "Мишээл", date: "2027-04-17", time: "13:00", cover: "balloons-dots" },
   bayar: { a: "Тэмүүлэн", date: "2027-06-01", time: "12:00", cover: "boy-crown" },
   laa: { a: "Номун", date: "2027-03-20", time: "18:00", cover: "baby-cake" },
@@ -97,6 +98,10 @@ const DEFAULT_SHOW = {
   wreath: true,
   ending: true,
 };
+
+/** Товч загварт эхнээсээ нуусан хэсгүүд. Захиалагч засварын хуудсандаа нээж болно. */
+const EXTRA: SectionId[] = ["highlight", "timeline", "note", "program", "letter", "reception", "links", "wreath"];
+const shownIn = (id: TemplateId) => ({ ...DEFAULT_SHOW, ...(TEMPLATES[id].airy && Object.fromEntries(EXTRA.map((x) => [x, false]))) });
 
 /** Загвар үзэх хуудсанд харагдах зохиомол ерөөл. */
 const wish = (id: string, name: string, message: string): Wish => ({ id, name, message, createdAt: Date.UTC(2027, 1, 20 - id.charCodeAt(0) % 5, 4, 21) });
@@ -224,7 +229,7 @@ export function sampleData(id: TemplateId): InvitationData {
   const t = TEMPLATES[id];
   const c = CATEGORIES[t.category];
   const story = STORIES[t.category];
-  const show = { ...DEFAULT_SHOW, gifts: true };
+  const show = { ...shownIn(id), gifts: true };
   for (const x of story.hide) show[x] = false;
   // Загвар бүрийн цомог өөр зургаар эхэлнэ.
   const turn = (templatesOf(t.category).findIndex((x) => x.id === id) * 5) % story.gallery.length;
@@ -236,7 +241,7 @@ export function sampleData(id: TemplateId): InvitationData {
     father: c.elders ? elders[i][0] : "",
     mother: c.elders ? elders[i][1] : "",
     photo: story.photo[i] ? p(story.photo[i]) : "",
-    bio: story.bio[i] ?? "",
+    bio: t.airy ? "" : (story.bio[i] ?? ""),
   });
   return {
     groom: host(0),
@@ -246,11 +251,13 @@ export function sampleData(id: TemplateId): InvitationData {
     inside: { mark: "", family: "", gallery: "" },
     effect: t.category === "newyear" ? "snow" : "petals",
     music: "clair-de-lune",
+    song: "",
+    songName: "",
     introStyle: "",
     intro: introPhrase(id, ""),
     date: s.date,
     time: s.time,
-    venue: { name: c.id === "wedding" ? "Жишээ хуримын ордон" : "Жишээ ресторан", hall: "Их танхим", address: "Улаанбаатар, Сүхбаатарын талбай", mapUrl: "" },
+    venue: { name: c.id === "wedding" ? "Жишээ хуримын ордон" : "Жишээ ресторан", hall: "Их танхим", address: "Улаанбаатар, Сүхбаатарын талбай", mapUrl: "https://www.google.com/maps?q=47.9189,106.9176", pin: "47.9189,106.9176" },
     directions: [
       { title: "Машинаар", text: "Газрын зураг дээр нэрээр нь хайгаарай." },
       { title: "Автобусаар", text: "“Жишээ” буудал дээр буугаад баруун тийш 5 минут алхана." },
@@ -261,6 +268,7 @@ export function sampleData(id: TemplateId): InvitationData {
     greeting: GREETINGS[t.category][t.category === "wedding" ? 1 : 0].text,
     coverPhoto: p(s.cover),
     secondPhoto: s.second ? p(s.second) : "",
+    sharePhoto: "",
     // Бүх загварт нэг ижил зураг.
     greetingPhoto: p("rings-pinky"),
     greetingScript: story.script,
@@ -303,7 +311,7 @@ export function starterData(id: TemplateId, details: OrderDetails): InvitationDa
     ...(details.greeting && { greeting: details.greeting }),
     date: details.date,
     time: "",
-    venue: { name: "", hall: "", address: "", mapUrl: "" },
+    venue: { name: "", hall: "", address: "", mapUrl: "", pin: "" },
     directions: [],
     gallery: [],
     timeline: [],
@@ -316,6 +324,6 @@ export function starterData(id: TemplateId, details: OrderDetails): InvitationDa
     letter: "",
     reception: { date: "", time: "", venue: "", address: "", text: "", photo: "" },
     links: [],
-    show: { ...DEFAULT_SHOW, parents: CATEGORIES[TEMPLATES[id].category].elders },
+    show: { ...shownIn(id), parents: CATEGORIES[TEMPLATES[id].category].elders },
   };
 }

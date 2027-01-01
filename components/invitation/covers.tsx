@@ -6,16 +6,16 @@ import { TEMPLATES, type Layout, type TemplateId } from "@/lib/templates";
 import { TONES } from "@/lib/tones";
 import type { InvitationData } from "@/lib/types";
 import s from "./covers.module.css";
-import { Balloons, CoupleDoodle, Joined, Khadag, Ribbon, ScissorsDoodle, SnowScene, Ulzii } from "./ornaments";
+import { Balloons, CoupleDoodle, Joined, Khadag, Letters, Ribbon, ScissorsDoodle, SnowScene, Ulzii } from "./ornaments";
 
 type View = {
   names: string[];
   line: string;
   /** 2027.06.19 */
   date: string;
-  /** 6 сарын 19, Бямба, 15:00 */
+  /** 2027.06.19, 15:00 */
   when: string;
-  day: string;
+  weekday: string;
   time: string;
   venue: string;
   cover: string;
@@ -24,14 +24,12 @@ type View = {
 
 function view(id: TemplateId, d: InvitationData): View {
   const c = CATEGORIES[TEMPLATES[id].category];
-  const p = d.date ? parts(d.date) : null;
-  const day = p ? `${p.m} сарын ${p.d}` : c.day;
   return {
     names: hostNames(c, d),
     line: d.coverLine,
     date: d.date ? dotDate(d.date) : c.day,
-    when: p ? `${day}, ${WEEKDAYS[p.weekday]}${d.time ? `, ${d.time}` : ""}` : c.day,
-    day: p ? `${day}, ${WEEKDAYS[p.weekday]}` : c.day,
+    when: d.date ? [dotDate(d.date), d.time].filter(Boolean).join(", ") : c.day,
+    weekday: d.date ? WEEKDAYS[parts(d.date).weekday] : "",
     time: d.time,
     venue: [d.venue.name, d.venue.hall].filter(Boolean).join(", ") || c.place,
     cover: d.coverPhoto,
@@ -73,7 +71,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   film: (v) => (
     <>
       <div className={s.frames}><Img src={v.cover} /><Img src={v.second} /></div>
-      <p className={`${s.edge} ${s.left}`}><span data-line={1}>{v.date}</span><span data-line={1}>{v.day.split(", ")[1]}{v.time && ` · ${v.time}`}</span><span>▶ 12А</span></p>
+      <p className={`${s.edge} ${s.left}`}><span data-line={1}>{v.date}</span><span data-line={1}>{[v.weekday, v.time].filter(Boolean).join(" · ")}</span><span>▶ 12А</span></p>
       <p className={`${s.edge} ${s.right}`}><span>▶ 13А</span><span data-line={0}>{v.names.join(" & ")}</span><span>▶ 12А</span></p>
     </>
   ),
@@ -185,7 +183,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
     <>
       <Img src={v.cover} className={s.fill} />
       <div className={s.shade} />
-      <p className={s.ends}><span data-line={1}>{v.day}</span><span data-line={1}>{v.time}</span></p>
+      <p className={s.ends}><span data-line={1}>{v.date}</span><span data-line={1}>{v.time}</span></p>
       <div>
         <p data-line={3} className={`${s.thin} ${s.pre}`} style={{ fontSize: fit(v.line, 10.5, 0.6, 82) }}>{v.line}</p>
         <p className={s.ends}>{v.names.map((n, i) => <span key={i} data-line={0}>{n}</span>)}{v.names.length < 2 && <span data-line={2}>{v.venue}</span>}</p>
@@ -203,6 +201,20 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
       <p className={s.note}><L n={1}>{v.when}</L><br /><L n={2}>{v.venue}</L></p>
     </>
   ),
+  bloom: (v) => {
+    // Эхний мөр нэрсийн дээр, үлдсэн нь доор сумны дээр гарна.
+    const [top, ...rest] = v.line.split("\n");
+    return (
+      <>
+        <div className={s.fill} data-photo=""><Img src={v.cover} /></div>
+        <div className={s.shade} />
+        <p data-line={3} className={s.small}>{top}</p>
+        <div className={s.slant} data-names="" style={{ fontSize: fit(v.names, 10.4, 0.6, 78) }}>{v.names.map((n, i) => <Fragment key={i}>{i > 0 && <i>&amp;</i>}<p data-line={0}><Letters text={n} from={i * (v.names[0].length + 2)} /></p></Fragment>)}</div>
+        <p className={s.small}><L n={1}>{v.when}</L><br /><L n={2}>{v.venue}</L></p>
+        <p data-line={3} data-last="" className={s.small}>{rest.join(" ")}<svg viewBox="0 0 16 9" className={s.down} aria-hidden="true"><path d="m1 1 7 7 7-7" /></svg></p>
+      </>
+    );
+  },
   silk: (v) => (
     <>
       <Khadag className={s.fill} viewBox="0 0 100 190" from={[-12, 62, 34, 40, 52, 132, 114, 84]} to={[-12, 122, 58, 176, 40, 78, 114, 142]} width={1.7} />

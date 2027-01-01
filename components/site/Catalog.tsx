@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatMnt, PRICE_MNT } from "@/lib/config";
+import { formatMnt, PRICE_MNT, SPECIAL_PRICE_MNT } from "@/lib/config";
 import type { Template } from "@/lib/templates";
 import { EndBar, HelpBubble } from "./Chrome";
 import { TemplateCard } from "./TemplateCard";
@@ -20,7 +20,7 @@ export function Catalog({ title, lead, parts }: { title: string; lead: string; p
         </div>
         <div className="card mt-6 flex min-h-[49px] flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 py-3 text-[13px]">
           <p>Загвар дээр дараад жишээ урилгыг бүтнээр нь үзээрэй</p>
-          <p className="text-soft">Нэг урилга {formatMnt(PRICE_MNT)} · Зураг, үгээ бүгдийг солино</p>
+          <p className="text-soft">Нэг урилга {formatMnt(PRICE_MNT)} · Онцгой загвар {formatMnt(SPECIAL_PRICE_MNT)}</p>
         </div>
         {parts.map((p, n) => (
           <section key={p.title ?? n} className="mt-6">

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "@/components/invitation/ornaments";
 import { HelpBubble } from "@/components/site/Chrome";
 import { SideNav } from "@/components/site/SideNav";
-import { formatMnt, MAX_GALLERY, PRICE_MNT } from "@/lib/config";
+import { formatMnt, MAX_GALLERY, PRICE_MNT, SPECIAL_PRICE_MNT } from "@/lib/config";
 import { TEMPLATE_LIST } from "@/lib/templates";
 
 export const metadata: Metadata = { title: "Давуу тал", description: "Нэг урилгын үнэд юу багтсан, түүнийг хэрхэн ашиглах тухай." };
@@ -16,8 +16,8 @@ type Benefit = {
 
 const ITEMS: Benefit[] = [
   {
-    id: "une", nav: "Нэг үнэ", icon: "check", title: `Бүгд багтсан ${formatMnt(PRICE_MNT)}`,
-    lead: "Нэг удаа төлөөд бүх боломжийг нь ашиглана.",
+    id: "une", nav: "Нэг үнэ", icon: "check", title: "Бүх зүйл багтсан нэг үнэ",
+    lead: `Урилга ${formatMnt(PRICE_MNT)}, онцгой загвар ${formatMnt(SPECIAL_PRICE_MNT)}. Нэг удаа төлөөд бүх боломжийг нь ашиглана.`,
     body: ["Зураг, хуанли, газрын зураг, хөтөлбөр, хөгжим, зочдын хариу бүгд энэ үнэд багтсан.", "Сарын хураамж, нэмэлт төлбөр байхгүй."],
     notes: ["Нэг төлбөрөөр нэг урилга хийнэ.", "Урилгаа засаж, бүтнээр үзсэний дараа төлнө.", "Төлсний дараа урилгаа засах боломжгүй."],
     how: [{ text: ["Загвараа сонгоод “Энэ загвараар урилга хийх” товчийг дарна.", "", "Зураг, үг, огноо, байршлаа оруулж урилгаа бүтнээр үзнэ.", "Хаягаа сонгоод QPay-ээр төлнө. Бэлэн линкээ зочдодоо илгээнэ."], href: "/templates", label: "Урилга хийх", tone: "green" }],

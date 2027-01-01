@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { daysLeft, monthGrid, startsAt } from "../lib/date.ts";
+import { closingDate, daysLeft, isClosed, monthGrid, startsAt } from "../lib/date.ts";
+import { guestsCsv } from "../lib/csv.ts";
 import { icsEvent } from "../lib/ics.ts";
 import { FONT_IDS, fontVars } from "../lib/fonts.ts";
 import { insideOf } from "../lib/inside.ts";
@@ -8,12 +10,15 @@ import { CATEGORIES, CATEGORY_LIST, categoryByPath, invitationTitle } from "../l
 import { TONE_IDS, TONES } from "../lib/tones.ts";
 import { starterData } from "../lib/sample.ts";
 import { blankSections } from "../lib/sections.ts";
+import { linkIn, mapEmbed, mapLink, placeOf } from "../lib/map.ts";
+import { byteRange, isMp3, musicSrc } from "../lib/music.ts";
+import { jpegSize, shareCard } from "../lib/share.ts";
 import { toLatin } from "../lib/latin.ts";
 import { orderCode, secretToken } from "../lib/ids.ts";
 import {
   isDate, isTime, missingForPublish, normalizePhone, normalizeSlug, orderDetails, photoPath, safeLink, safeMapUrl, sanitizeInvitation,
 } from "../lib/validate.ts";
-import { isTemplateId, TEMPLATE_LIST, TEMPLATES, templatesOf } from "../lib/templates.ts";
+import { isTemplateId, priceOf, TEMPLATE_LIST, TEMPLATES, templatesOf } from "../lib/templates.ts";
 
 test("утасны дугаар", () => {
   assert.equal(normalizePhone("9911 2233"), "99112233");
@@ -127,9 +132,9 @@ test("дотор талын хэлбэр: загварынх эсвэл захи
   assert.deepEqual(insideOf(TEMPLATES.zuleg.inside, d.inside), { mark: "rings", family: "center", gallery: "grid" });
   // Хуучин урилгад сонголтгүй тул загварынхаараа гарна.
   assert.deepEqual(insideOf(TEMPLATES.tal.inside, sanitizeInvitation({}, "id").inside), TEMPLATES.tal.inside);
-  // Хуримын 16 загварын дотор тал бүгд өөр.
+  // Хуримын загвар бүрийн дотор тал өөр.
   const looks = templatesOf("wedding").map((t) => [t.tone, t.inside.mark, t.inside.family, t.inside.gallery].join());
-  assert.equal(new Set(looks).size, 16);
+  assert.equal(new Set(looks).size, looks.length);
 });
 
 test("үлдсэн хоног Улаанбаатарын өдрөөр", () => {
@@ -152,7 +157,8 @@ test("үсгийн фонт", () => {
   for (const bad of ["Arial", "toString", 1, undefined]) assert.equal(sanitizeInvitation({ font: bad }, "id").font, "");
   assert.equal(orderDetails({ font: "caveat" }).font, "caveat");
   assert.deepEqual(fontVars(""), {});
-  // Гар бичмэл фонт жижиг бичвэрт орохгүй.
+  assert.equal(fontVars("kurale")["--slant"], "normal");
+  assert.equal(fontVars("soft")["--body"], "var(--font-text)");
   for (const id of FONT_IDS) assert.ok(fontVars(id)["--head"]);
   assert.ok(!("--body" in fontVars("caveat")) && "--body" in fontVars("kurale"));
 });
@@ -181,6 +187,18 @@ test("өмнөх урилгад нуух тохиргоо байхгүй ч ур
   assert.ok(!off.greeting && !off.note);
 });
 
+test("товч загвар хэсгүүдийг нууж эхэлнэ, зочдын хариу үлдэнэ", () => {
+  const show = starterData("yargui", orderDetails({})).show;
+  assert.ok(!show.timeline && !show.letter && !show.reception);
+  assert.ok(show.rsvp && show.about && show.gallery && show.map);
+  assert.ok(starterData("terelj", orderDetails({})).show.timeline);
+});
+
+test("онцгой загвар л өөр үнэтэй", () => {
+  assert.equal(priceOf("yargui"), 49_000);
+  for (const x of TEMPLATE_LIST) if (!x.special) assert.equal(priceOf(x.id), 39_000, x.id);
+});
+
 test("бөглөөгүй хэсэг", () => {
   const d = starterData("terelj", orderDetails({}));
   const blank = blankSections(d, true);
@@ -188,4 +206,104 @@ test("бөглөөгүй хэсэг", () => {
   for (const id of ["greeting", "rsvp", "wishes"] as const) assert.ok(!blank.has(id), id);
   const full = blankSections({ ...d, date: "2027-08-14", venue: { ...d.venue, name: "Ордон" } }, true);
   assert.ok(!full.has("calendar") && !full.has("map"));
+});
+
+test("линк илгээхэд гарах карт", () => {
+  const d = starterData("terelj", { groom: "Бат", bride: "Сараа", date: "2027-08-14", tone: "", font: "", slug: "", greeting: "" });
+  d.time = "14:00";
+  d.venue.name = "Туул ордон";
+  const card = () => shareCard(CATEGORIES.wedding, d);
+  assert.equal(card().title, "Бат ♥ Сараа");
+  assert.equal(card().text, "2027.08.14 Бямба, 14:00 · Туул ордон");
+  // Жишээ зураг дээрх хүн зочдод очихгүй.
+  assert.equal(card().photo, "/share/wedding.jpg");
+  d.gallery = ["/photos/abc/2.jpg"];
+  assert.equal(card().photo, "/photos/abc/2.jpg");
+  d.show.gallery = false;
+  assert.equal(card().own, false);
+  d.coverPhoto = "/photos/abc/1.jpg";
+  assert.equal(card().photo, "/photos/abc/1.jpg");
+  d.sharePhoto = "/photos/abc/3.jpg";
+  assert.equal(card().photo, "/photos/abc/3.jpg");
+  for (const c of CATEGORY_LIST) assert.deepEqual(jpegSize(readFileSync(new URL(`../public/share/${c.id}.jpg`, import.meta.url))), { width: 1200, height: 630 });
+  assert.equal(jpegSize(new Uint8Array([0xff, 0xd8, 0xff])), null);
+});
+
+test("баяраас 7 хоногийн дараа урилга хаагдана", () => {
+  const d = starterData("terelj", { groom: "Бат", bride: "Сараа", date: "2027-08-14", tone: "", font: "", slug: "", greeting: "" });
+  assert.equal(closingDate(d), "2027-08-21");
+  assert.equal(isClosed(d, Date.parse("2027-08-20T23:59:00+08:00")), false);
+  assert.equal(isClosed(d, Date.parse("2027-08-21T00:00:00+08:00")), true);
+  assert.equal(closingDate({ ...d, date: "2027-01-31" }), "2027-02-07");
+  assert.equal(closingDate({ ...d, date: "2027-12-31" }), "2028-01-07");
+  // Дараа нь хүлээн авалттай бол тэр өдрөөс тоолно. Нуусан бол тоохгүй.
+  const later = { ...d, reception: { ...d.reception, date: "2027-10-01" } };
+  assert.equal(closingDate({ ...later, show: { ...d.show, reception: true } }), "2027-10-08");
+  assert.equal(closingDate({ ...later, show: { ...d.show, reception: false } }), "2027-08-21");
+  assert.equal(isClosed({ ...d, date: "" }), false);
+  // Устгасны дараа зөвхөн өдөр нь үлддэг. Тэр урилга хаалттай хэвээр байх ёстой.
+  assert.ok(isClosed(sanitizeInvitation({ date: "2026-08-14" }, "id"), Date.parse("2027-01-01")));
+  // Аль хэдийн хаагдах ёстой огноотой урилгыг төлүүлэхгүй.
+  assert.ok(missingForPublish({ ...d, date: "2020-01-01" }).includes("Хуримын өдөр: өнгөрсөн огноо"));
+});
+
+test("өөрийн дуу", () => {
+  const own = sanitizeInvitation({ music: "own", song: "/songs/abc/v1.mp3", songName: "Миний дуу" }, "abc");
+  assert.equal(musicSrc(own), "/songs/abc/v1.mp3");
+  assert.equal(own.songName, "Миний дуу");
+  const other = sanitizeInvitation({ music: "own", song: "/songs/zzz/v1.mp3", songName: "x" }, "abc");
+  assert.deepEqual([other.music, other.song, other.songName, musicSrc(other)], ["", "", "", ""]);
+  assert.equal(musicSrc(sanitizeInvitation({ music: "nocturne" }, "abc")), "/music/nocturne.m4a");
+  const b = (...x: number[]) => isMp3(new Uint8Array(x));
+  assert.ok(b(0x49, 0x44, 0x33) && b(0xff, 0xfb, 0x90) && b(0xff, 0xf3, 0x40));
+  assert.ok(!b(0xff, 0xd8, 0xff) && !b(0xff, 0xf1, 0x50) && !b(0x3c, 0x68, 0x74));
+  assert.deepEqual(byteRange("bytes=0-1", 100), { offset: 0, length: 2 });
+  assert.deepEqual(byteRange("bytes=90-", 100), { offset: 90, length: 10 });
+  assert.deepEqual(byteRange("bytes=-10", 100), { offset: 90, length: 10 });
+  assert.deepEqual(byteRange("bytes=50-999", 100), { offset: 50, length: 50 });
+  assert.equal(byteRange("bytes=100-", 100), "bad");
+  assert.equal(byteRange(null, 100), null);
+});
+
+test("Google Maps линкнээс яг байршлыг гаргана", () => {
+  const at = (link: string) => placeOf(link).pin;
+  const maps = "https://www.google.com/maps";
+  // Хадаас нь дэлгэцийн төвөөс (@) өөр газар байж болно.
+  const full = `${maps}/place/%D0%A2%D1%83%D1%83%D0%BB+%D0%BE%D1%80%D0%B4%D0%BE%D0%BD/@47.90,106.96,5822m/data=!3m1!1e3!4m6!3m5!1s0x5d96918338964481:0x4bf90ca682aa469b!8m2!3d47.8991896!4d107.021508!16s`;
+  assert.deepEqual(placeOf(full), { pin: "47.8991896,107.021508", name: "Туул ордон" });
+  // Утасны аппаас хуваалцсан линкэд координат байдаггүй.
+  assert.deepEqual(placeOf(`${maps}/place/Tuul,+Ulaanbaatar/data=!4m2!3m1!1s0x5d96918338964481:0x4bf90ca682aa469b?utm_source=mstt_1`), { pin: "cid:5474420731341850267", name: "Tuul" });
+  assert.equal(at(`${maps}?q=47.9189,106.9176`), "47.9189,106.9176");
+  assert.equal(at(`${maps}/search/47.9189,+106.9176?entry=tts`), "47.9189,106.9176");
+  assert.equal(at(`${maps}/@47.9189,106.9176,17z`), "47.9189,106.9176");
+  assert.equal(at(`${maps}/dir//47.9189,106.9176/@47.9,106.9,15z`), "47.9189,106.9176");
+  assert.equal(at(`${maps}/embed?pb=!1m3!2m1!1s!3d47.5!4d106.5`), "47.5,106.5");
+  // Хадаасгүй, тасарсан линк дээр дэлгэцийн төвийг хадаас гэж андуурахгүй.
+  assert.equal(at(`${maps}/place/Tuul/@47.90,106.96,5822m`), "");
+  for (const bad of ["", "x", "https://maps.app.goo.gl/abc", `${maps}?q=147.9,106.9`, `${maps}/place/%E0%A4%A`]) assert.equal(at(bad), "");
+});
+
+test("газрын зураг: байршил, нэрээр хайх, хуурамч утга", () => {
+  const venue = (v: object) => sanitizeInvitation({ venue: { name: "Туул", address: "УБ", ...v } }, "id").venue;
+  // Өмнө нь хадгалсан бүтэн линк ч байршилтай болно.
+  assert.equal(venue({ mapUrl: "https://www.google.com/maps?q=47.9,106.9" }).pin, "47.9,106.9");
+  assert.equal(venue({ mapUrl: "https://maps.app.goo.gl/abc", pin: "cid:12345" }).pin, "cid:12345");
+  assert.equal(venue({ mapUrl: "https://maps.app.goo.gl/abc", pin: "1,2&x=<script>" }).pin, "");
+  assert.equal(venue({ mapUrl: "https://evil.test/maps?q=1,2", pin: "1,2" }).pin, "");
+  assert.match(mapEmbed(venue({})), /q=%D0%A2.*output=embed$/);
+  assert.match(mapEmbed(venue({ mapUrl: "https://maps.app.goo.gl/abc", pin: "cid:12345" })), /\?cid=12345&/);
+  assert.equal(mapLink(venue({ mapUrl: "https://maps.app.goo.gl/abc" })), "https://maps.app.goo.gl/abc");
+  assert.equal(linkIn("Туул ордон\nhttps://maps.app.goo.gl/abc"), "https://maps.app.goo.gl/abc");
+  assert.equal(linkIn('<iframe src="https://www.google.com/maps/embed?pb=1" width="600">'), "https://www.google.com/maps/embed?pb=1");
+});
+
+test("зочдын жагсаалтыг Excel-д нээгдэх файл болгоно", () => {
+  const at = Date.parse("2027-08-01T10:00:00+08:00");
+  const rsvp = { id: "1", name: 'Бат "Ах"', side: "bride" as const, attending: true, guests: 3, note: "=1+1", createdAt: at };
+  const wish = { id: "2", name: "Сараа", message: "Аз жаргал,\nэрүүл энх", createdAt: at };
+  const lines = guestsCsv([rsvp], [wish], true).split("\r\n");
+  assert.ok(lines[0].startsWith('\uFEFF"Төрөл","Нэр","Тал"'));
+  assert.equal(lines[1], `"Хариу","Бат ""Ах""","Сүйт бүсгүй","Ирнэ","3","'=1+1","2027.08.01 10:00"`);
+  assert.equal(lines[2], '"Ерөөл","Сараа","","","","Аз жаргал,\nэрүүл энх","2027.08.01 10:00"');
+  assert.ok(!guestsCsv([rsvp], [], false).includes("Сүйт"));
 });

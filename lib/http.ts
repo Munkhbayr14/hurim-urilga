@@ -3,6 +3,7 @@ import { getEnv } from "./env";
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 export async function readJson(req: Request, maxBytes = 64_000): Promise<Record<string, unknown>> {
+  if (Number(req.headers.get("content-length") ?? 0) > maxBytes * 4) return {};
   const raw = await req.text();
   if (raw.length > maxBytes) return {};
   try {
@@ -14,7 +15,7 @@ export async function readJson(req: Request, maxBytes = 64_000): Promise<Record<
 }
 
 /** Нэг IP-ээс минутад зөвшөөрөх хүсэлтийг хязгаарлана. true = хэтэрсэн. */
-export async function limited(req: Request, bucket: string, by: "WRITE_LIMIT" | "PHOTO_LIMIT" = "WRITE_LIMIT"): Promise<boolean> {
+export async function limited(req: Request, bucket: string, by: "WRITE_LIMIT" | "BULK_LIMIT" = "WRITE_LIMIT"): Promise<boolean> {
   const limiter = (await getEnv())[by];
   if (!limiter) return false;
   const ip = req.headers.get("cf-connecting-ip") ?? "local";

@@ -24,3 +24,12 @@ export async function api<T>(url: string, method = "GET", body?: unknown): Promi
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : "Алдаа гарлаа.");
+
+/** Файлыг төхөөрөмж рүү нь татна. */
+export function download(blob: Blob, name: string) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

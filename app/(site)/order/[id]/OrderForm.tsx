@@ -5,11 +5,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Cover } from "@/components/invitation/covers";
 import { CATEGORIES } from "@/lib/categories";
 import { api, errorText } from "@/lib/client";
-import { formatMnt, PRICE_MNT } from "@/lib/config";
+import { formatMnt } from "@/lib/config";
 import { FONTS, isFontId } from "@/lib/fonts";
 import { recallSlug, recallText, rememberText } from "@/lib/recent";
 import { sampleData } from "@/lib/sample";
-import { TEMPLATES, type TemplateId } from "@/lib/templates";
+import { priceOf, TEMPLATES, type TemplateId } from "@/lib/templates";
 import { isToneId, TONES } from "@/lib/tones";
 import type { InvitationData } from "@/lib/types";
 
@@ -81,7 +81,7 @@ export function OrderForm({ template }: { template: TemplateId }) {
         <dl className="mt-5 rounded-xl bg-milk px-5">
           <div className="flex justify-between gap-6 py-4">
             <dt>{TEMPLATES[template].name} загвартай урилга{tone && `, “${TONES[tone].name}” өнгө`}{font && `, “${FONTS[font].name}” фонт`}</dt>
-            <dd className="font-semibold">{formatMnt(PRICE_MNT)}</dd>
+            <dd className="font-semibold">{formatMnt(priceOf(template))}</dd>
           </div>
         </dl>
         <form onSubmit={submit} className="mt-8 grid max-w-[460px] gap-5">
@@ -112,7 +112,7 @@ export function OrderForm({ template }: { template: TemplateId }) {
           )}
           <button className="btn min-h-[54px]" disabled={busy}>{busy ? "Урилга бэлтгэж байна" : "Урилгаа засаж эхлэх"}</button>
           <p role="alert" className="text-danger empty:hidden">{error}</p>
-          <p className="text-[15px] text-soft">Зураг, үгээ оруулаад урилгаа бүтнээр нь үзнэ. Таалагдвал {formatMnt(PRICE_MNT)} төлөөд зочдодоо илгээнэ.</p>
+          <p className="text-[15px] text-soft">Зураг, үгээ оруулаад урилгаа бүтнээр нь үзнэ. Таалагдвал {formatMnt(priceOf(template))} төлөөд зочдодоо илгээнэ.</p>
         </form>
       </div>
     </div>

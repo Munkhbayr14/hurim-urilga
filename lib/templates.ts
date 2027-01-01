@@ -1,4 +1,5 @@
 import type { CategoryId } from "./categories.ts";
+import { PRICE_MNT, SPECIAL_PRICE_MNT } from "./config.ts";
 import type { FamilyId, GalleryId, Inside, MarkId } from "./inside.ts";
 import type { IntroStyle } from "./intro.ts";
 import type { ToneId } from "./tones.ts";
@@ -7,7 +8,7 @@ import type { ToneId } from "./tones.ts";
 export type Layout =
   | "film" | "twin" | "ribbon" | "arch" | "window" | "calm" | "ruled" | "letter"
   | "plain" | "meadow" | "round" | "curve" | "script" | "half" | "poster" | "sketch"
-  | "silk" | "knot" | "balloons" | "snowfall" | "scissors";
+  | "bloom" | "silk" | "knot" | "balloons" | "snowfall" | "scissors";
 
 type Row = {
   name: string;
@@ -23,6 +24,10 @@ type Row = {
   inside: Inside;
   /** Нээлтийн үгийн хэв маяг. lib/intro.ts */
   intro: IntroStyle;
+  /** Цаасан цагаан дэвсгэртэй, нарийн налуу бичигтэй дотор тал. invitation.module.css: .airy */
+  airy?: true;
+  /** Онцгой загвар: үнэ нь өөр (lib/config.ts) */
+  special?: true;
 };
 
 const inside = (mark: MarkId, family: FamilyId, gallery: GalleryId): Inside => ({ mark, family, gallery });
@@ -45,6 +50,7 @@ const ROWS = {
   onon: { name: "Онон", description: "Дээр нь зураг, доор нь үг", category: "wedding", layout: "half", line: "Бидний хамгийн жаргалтай өдөр\nерөөлөө хайрлаарай.", mat: "#e7e1e8", tone: "mauve", inside: inside("ribbon", "center", "count"), intro: "B" },
   bulgan: { name: "Булган", description: "Зурагт хуудас шиг том бичигтэй", category: "wedding", layout: "poster", line: "Хамтдаа\nбаярлая", mat: "#e6ede0", tone: "olive", inside: inside("leaf", "stack", "peek-dots"), intro: "D" },
   naran: { name: "Наран", description: "Гараар зурсан хөгжилтэй хос", category: "wedding", layout: "sketch", line: "Хуримдаа урьж байна!", mat: "#e8e4e4", tone: "stone", inside: inside("laurel", "stack", "dots"), intro: "D" },
+  yargui: { name: "Яргуй", description: "Нил ягаан дэлбээ, нарийхан налуу бичиг", category: "wedding", layout: "bloom", line: "Хуримын урилга\nурьж байна", mat: "#e9e4ef", tone: "lilac", inside: inside("gleam", "heart", "grid"), intro: "C", airy: true, special: true },
 
   // Төрсөн өдөр
   bombolog: { name: "Бөмбөлөг", description: "Гараар зурсан өнгө өнгийн бөмбөлөг", category: "birthday", layout: "balloons", line: "Төрсөн өдөрт минь ирээрэй", mat: "#e4ebf0", tone: "blue", inside: inside("balloon", "stack", "grid"), intro: "E" },
@@ -77,6 +83,9 @@ export const TEMPLATES = Object.fromEntries(
 
 export const TEMPLATE_LIST = TEMPLATE_IDS.map((id) => TEMPLATES[id]);
 export const templatesOf = (category: CategoryId) => TEMPLATE_LIST.filter((t) => t.category === category);
+
+/** Энэ загвартай урилгын үнэ. */
+export const priceOf = (id: TemplateId) => (TEMPLATES[id].special ? SPECIAL_PRICE_MNT : PRICE_MNT);
 
 /** Нүүрэндээ хэдэн зураг ашигладаг вэ. */
 const NO_PHOTO: Layout[] = ["plain", "sketch", "silk", "knot", "balloons", "snowfall", "scissors"];

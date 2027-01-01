@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Cover } from "@/components/invitation/covers";
 import { sampleData } from "@/lib/sample";
-import type { Template } from "@/lib/templates";
+import { formatMnt } from "@/lib/config";
+import { priceOf, type Template } from "@/lib/templates";
 
 export function TemplateCard({ template: t }: { template: Template }) {
   return (
@@ -11,7 +12,7 @@ export function TemplateCard({ template: t }: { template: Template }) {
           <Cover templateId={t.id} data={sampleData(t.id)} />
         </div>
       </div>
-      <h3 className="mt-3 px-2 text-[15.5px]">{t.name}</h3>
+      <h3 className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 px-2 text-[15.5px]">{t.name}{t.special && <span className="text-[12.5px] text-blossom">Онцгой · {formatMnt(priceOf(t.id))}</span>}</h3>
       <p className="px-2 text-[12.5px] leading-snug text-soft">{t.description}</p>
     </Link>
   );
