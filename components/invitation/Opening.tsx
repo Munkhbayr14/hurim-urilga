@@ -36,6 +36,8 @@ export function Opening({ drawing: d, gate, stay }: { drawing: Drawing; gate: bo
   const [phase, setPhase] = useState<"wait" | "write" | "skip" | "done">(gate ? "wait" : "write");
   const opened = useRef(0);
   const open = () => { opened.current = Date.now(); setPhase("write"); };
+  // Нэг хөдөлгөөнөөр нээгээд шууд алгасуулчихгүй: товчийг хоёр дарах, хулганаар үргэлжлүүлэн гүйлгэх.
+  const skip = () => { if (Date.now() - opened.current > 700) setPhase("skip"); };
 
   useEffect(() => {
     const el = veil.current;
@@ -48,27 +50,41 @@ export function Opening({ drawing: d, gate, stay }: { drawing: Drawing; gate: bo
       const t = setTimeout(() => setPhase("done"));
       return () => clearTimeout(t);
     }
+    // Бүрхүүл бүдгэрч эхэлмэгц гүйлгэж болно.
+    if (phase === "skip") return;
     const before = [box.style.overflow, box.style.scrollbarGutter];
     box.style.overflow = "hidden";
     if (box === document.documentElement) box.style.scrollbarGutter = "stable";
-    const still = (e: Event) => e.preventDefault();
+    // Түгжээтэй үед гүйлгэх гэсэн хүнд хуудас гацсан мэт санагдуулахгүй: эхнийх нь нээнэ, дараагийнх нь алгасуулна.
+    const go = phase === "wait" ? open : skip;
+    let swiped = true;
+    const touch = () => { swiped = false; };
+    const still = (e: Event) => {
+      e.preventDefault();
+      if (!swiped) go();
+      swiped = true;
+    };
+    const wheel = (e: WheelEvent) => { if (e.deltaY > 0) go(); };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
       // Засварт нээлт тоглож байх зуур текст бичиж, өөр товч дарж болно.
       if (e.target !== document.body && !el.contains(e.target as Node)) return;
       e.preventDefault();
-      if (phase === "wait") open();
-      else setPhase("skip");
+      go();
     };
     // Товч зөвхөн дарахад ажиллах болсон үедээ харагдана.
     const root = phase === "wait" ? el.closest("article") : null;
     if (root) el.dataset.ready = "";
     root?.addEventListener("playing", open, true);
+    el.addEventListener("touchstart", touch, { passive: true });
     el.addEventListener("touchmove", still, { passive: false });
+    el.addEventListener("wheel", wheel, { passive: true });
     window.addEventListener("keydown", key);
     return () => {
       [box.style.overflow, box.style.scrollbarGutter] = before;
+      el.removeEventListener("touchstart", touch);
       el.removeEventListener("touchmove", still);
+      el.removeEventListener("wheel", wheel);
       window.removeEventListener("keydown", key);
       root?.removeEventListener("playing", open, true);
     };
@@ -83,11 +99,7 @@ export function Opening({ drawing: d, gate, stay }: { drawing: Drawing; gate: bo
           className={s.veil}
           data-phase={phase}
           style={{ "--end": `${d.end}s`, color: d.color } as CSSProperties}
-          onClick={() => {
-            if (phase === "wait") open();
-            // Товчийг хоёр дарсан хүний бичгийг алгасуулахгүй.
-            else if (Date.now() - opened.current > 700) setPhase("skip");
-          }}
+          onClick={() => (phase === "wait" ? open : skip)()}
           onAnimationEnd={(e) => { if (e.target === e.currentTarget) setPhase("done"); }}
           aria-hidden={phase !== "wait"}
         >
