@@ -4,14 +4,16 @@
   "name": "hurim-urilga",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "routes": [{ "pattern": "hurim.cople.app", "custom_domain": true }],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "hurim-urilga" }],
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "hurim-urilga",
-      // `npx wrangler d1 create hurim-urilga` командын өгсөн id-гаар солино.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "0da7c82a-2568-466e-bfe3-fe320eb3d3da",
+      // Зөвхөн компьютер дээрх туршилтын сангийн нэр. Солибол локал ноорогууд харагдахгүй болно.
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
@@ -22,8 +24,8 @@
     { "name": "PHOTO_LIMIT", "namespace_id": "1002", "simple": { "limit": 40, "period": 60 } }
   ],
   "vars": {
-    // Өөрийн домэйнээр солино. QPay энэ хаяг руу төлбөрийн мэдэгдэл илгээнэ.
-    "SITE_URL": "https://example.com",
+    // Домэйнээ солих бол дээрх routes-ийг хамт солино. QPay энэ хаяг руу төлбөрийн мэдэгдэл илгээнэ.
+    "SITE_URL": "https://hurim.cople.app",
     // "live" = жинхэнэ QPay. "mock" зөвхөн localhost дээр ажиллана.
     "QPAY_MODE": "live",
     "QPAY_BASE_URL": "https://merchant.qpay.mn"
