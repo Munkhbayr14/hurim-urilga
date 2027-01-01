@@ -37,6 +37,8 @@ npm run dev                      # http://localhost:3000
    ```
 6. `npm run db:remote`, дараа нь `npm run deploy`
 
+GitHub-аас автоматаар гаргах бол Cloudflare-ийн тохиргоонд Build command: `npm run build`, Deploy command: `npx wrangler deploy` гэж бичнэ. 1-5-р алхам, `npm run db:remote` хоёрыг түүнээс өмнө нэг удаа хийсэн байх ёстой.
+
 QPay-ийн sandbox-оор турших бол `.dev.vars`-д `QPAY_MODE=live`, `QPAY_BASE_URL=https://merchant-sandbox.qpay.mn` болон sandbox-ын түлхүүрүүдээ бичнэ. Callback ирэхийн тулд `SITE_URL` интернэтээс хандаж болох хаяг байх ёстой.
 
 ## Юуг хаанаас өөрчлөх вэ
