@@ -37,7 +37,7 @@ export default async function MyPage({ params }: PageProps<"/my/[token]">) {
         <section aria-labelledby="back-h">
           <h2 id="back-h" className="text-lg font-medium">Энэ хуудсаа дараа яаж нээх вэ?</h2>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-soft">
-            <li><Link href="/recover" className="text-ink underline underline-offset-4">{new URL("/recover", SITE_URL).host}/recover</Link> хуудсыг ямар ч утас, компьютероос нээнэ.</li>
+            <li><Link href="/recover" className="text-ink underline underline-offset-4">{new URL(SITE_URL).host}/recover</Link> хуудсыг ямар ч утас, компьютероос нээнэ.</li>
             <li>Доорх захиалгын код, утасны дугаараа бичнэ.</li>
           </ol>
           <Keys token={token} code={order.id} phone={order.phone} />

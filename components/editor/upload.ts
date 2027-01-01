@@ -75,6 +75,7 @@ function drawCard(img: HTMLImageElement): Promise<Blob> {
     photo.fillRect(0, 0, w, h);
   }
   ctx.drawImage(photo.canvas, x, y);
+  photo.canvas.width = photo.canvas.height = 0;
   return jpeg(ctx, CARD_BYTES, [0.88, 0.82, 0.76]);
 }
 

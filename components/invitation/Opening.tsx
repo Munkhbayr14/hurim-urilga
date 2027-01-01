@@ -54,6 +54,8 @@ export function Opening({ drawing: d, gate, stay }: { drawing: Drawing; gate: bo
     const still = (e: Event) => e.preventDefault();
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
+      // Засварт нээлт тоглож байх зуур текст бичиж, өөр товч дарж болно.
+      if (e.target !== document.body && !el.contains(e.target as Node)) return;
       e.preventDefault();
       if (phase === "wait") open();
       else setPhase("skip");
