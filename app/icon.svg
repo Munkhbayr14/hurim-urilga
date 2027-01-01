@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 11 82 82">
+  <!-- cople лого. Бараан таб дээр C үсэг цайвар болно, үгүй бол харагдахгүй. -->
+  <style>
+    .c { stroke: #2d2140 }
+    @media (prefers-color-scheme: dark) { .c { stroke: #fbe3e8 } }
+  </style>
+  <path class="c" d="M72.98 32.72A30 30 0 1 0 72.98 71.28" fill="none" stroke-width="17" stroke-linecap="round"/>
+  <path fill="#ff4d6d" transform="rotate(-12 51 52) translate(32 33.4) scale(.38)" d="M50 24C47 17 42 13 34.5 13C22.5 13 12 22.5 12 37C12 57 33 72 47.5 83Q50 85 52.5 83C67 72 88 57 88 37C88 22.5 77.5 13 65.5 13C58 13 53 17 50 24Z"/>
+</svg>
