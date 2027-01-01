@@ -10,7 +10,7 @@ import { handwrite } from "@/lib/handwriting";
 import { introStyleOf } from "@/lib/intro";
 import { SITE_NAME } from "@/lib/config";
 import { listWishes, publishedBySlug, readPhoto } from "@/lib/invitations";
-import { jpegSize } from "@/lib/photo";
+import { CARD, jpegSize } from "@/lib/photo";
 import { shareCard } from "@/lib/share";
 import { TEMPLATES } from "@/lib/templates";
 
@@ -20,7 +20,7 @@ const load = cache(publishedBySlug);
 
 /** Захиалагчийн оруулсан зургийн хэмжээ. Уншиж чадаагүй ч карт зурагтайгаа гарна. */
 async function photoSize(path: string) {
-  if (!path.startsWith("/photos/")) return { width: 1200, height: 630 };
+  if (!path.startsWith("/photos/")) return CARD;
   const head = await readPhoto(path.slice("/photos/".length), { range: { offset: 0, length: 16_384 } }).catch(() => null);
   return head && jpegSize(new Uint8Array(await head.arrayBuffer()));
 }

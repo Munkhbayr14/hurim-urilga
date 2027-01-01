@@ -75,7 +75,10 @@ export async function saveInvitation(id: string, templateId: TemplateId, data: I
 export async function readPhoto(key: string, options?: R2GetOptions): Promise<R2ObjectBody | null> {
   const { PHOTOS } = await getEnv();
   const photo = await PHOTOS.get(key, options);
-  return photo || !key.endsWith("-s.jpg") ? photo : PHOTOS.get(key.replace("-s.jpg", ".jpg"), options);
+  if (photo) return photo;
+  // Өмнө нь оруулсан зурагт чатын болон жижиг хувь байхгүй байж болно.
+  if (key.endsWith("-c.jpg")) return readPhoto(key.replace("-c.jpg", "-s.jpg"), options);
+  return key.endsWith("-s.jpg") ? PHOTOS.get(key.replace("-s.jpg", ".jpg"), options) : null;
 }
 
 /** Урилгад ашиглагдаагүй дууны файлуудыг устгана. keep = урилгын одоогийн дуу. */

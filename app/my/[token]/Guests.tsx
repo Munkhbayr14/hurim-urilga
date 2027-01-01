@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { api, download, errorText } from "@/lib/client";
 import { guestsCsv } from "@/lib/csv";
 import { timeAgoDate } from "@/lib/date";
@@ -31,58 +31,115 @@ export function Guests({ token, sides, asking }: { token: string; sides: boolean
     }
   }
 
-  const coming = entries?.rsvps.filter((r) => r.attending) ?? [];
-  const total = (side: Rsvp["side"]) => coming.filter((r) => r.side === side).reduce((n, r) => n + r.guests, 0);
-  const del = "min-h-11 px-2 text-[15px] text-danger underline underline-offset-4";
+  const rsvps = entries?.rsvps ?? [];
+  const wishes = entries?.wishes ?? [];
+  const coming = rsvps.filter((r) => r.attending);
+  const away = rsvps.filter((r) => !r.attending);
+  const people = (list: Rsvp[]) => list.reduce((n, r) => n + r.guests, 0);
+  const sideName = (r: Rsvp) => (r.side === "groom" ? "Сүйт залуу" : "Сүйт бүсгүй");
+  const sums = [
+    { label: "Нийт ирэх хүн", n: people(coming), main: true },
+    ...(sides ? [
+      { label: "Сүйт залуугийн талаас", n: people(coming.filter((r) => r.side === "groom")) },
+      { label: "Сүйт бүсгүйн талаас", n: people(coming.filter((r) => r.side === "bride")) },
+    ] : []),
+    { label: "Ирж чадахгүй", n: away.length },
+  ];
 
   return (
-    <div className="pb-10">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-7">
-        <h2 className="text-lg font-medium">Ирэх зочид</h2>
+    <div className="pt-12 pb-12">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <h2 className="text-lg font-medium">Хэн ирэх вэ?</h2>
         <div className="flex gap-2">
-          {entries && entries.rsvps.length + entries.wishes.length > 0 && (
-            <button type="button" className="btn btn-quiet px-4" onClick={() => download(new Blob([guestsCsv(entries.rsvps, entries.wishes, sides)], { type: "text/csv;charset=utf-8" }), "zochid.csv")}>Татаж авах</button>
+          {rsvps.length + wishes.length > 0 && (
+            <button type="button" className="btn btn-quiet px-4" onClick={() => download(new Blob([guestsCsv(rsvps, wishes, sides)], { type: "text/csv;charset=utf-8" }), "zochid.csv")}>Татаж авах</button>
           )}
           <button type="button" className="btn btn-quiet px-4" onClick={() => void load()}>Шинэчлэх</button>
         </div>
       </div>
-      <p role="alert" className="text-danger empty:hidden">{error}</p>
-      {!entries && !error && <p className="text-soft">Уншиж байна</p>}
+      <p role="alert" className="mt-3 text-danger empty:hidden">{error}</p>
+      {!entries && !error && <p className="mt-3 text-soft">Уншиж байна</p>}
       {entries && (
         <>
-          <p className="text-lg">
-            Нийт <strong>{total("groom") + total("bride")}</strong> хүн ирнэ{sides && `: сүйт залуугийн талаас ${total("groom")}, сүйт бүсгүйн талаас ${total("bride")}`}.
-          </p>
-          {entries.rsvps.length === 0 && <p className="mt-2 text-soft">{asking ? "Одоогоор хариу ирээгүй байна. Зочин урилга дээрх “Хариу өгөх” товчийг дармагц энд харагдана." : "Урилгадаа “Ирэх эсэх” хэсгийг оруулаагүй тул зочид хариу өгөхгүй."}</p>}
-          <ul className="mt-4">
-            {entries.rsvps.map((r) => (
-              <li key={r.id} className="flex items-start justify-between gap-3 border-t border-line py-3">
-                <div className="min-w-0">
-                  <p className="font-medium break-words">{r.name}</p>
-                  <p className="text-[15px] text-soft">
-                    {r.attending ? `Ирнэ, ${r.guests} хүн` : "Ирж чадахгүй"}, {sides && (r.side === "groom" ? "сүйт залуугийн тал, " : "сүйт бүсгүйн тал, ")}{timeAgoDate(r.createdAt)}
-                  </p>
-                  {r.note && <p className="break-words">{r.note}</p>}
-                </div>
-                <button type="button" className={del} onClick={() => remove("rsvps", r.id, r.name)}>Устгах</button>
-              </li>
-            ))}
-          </ul>
-          <h2 className="mt-10 text-lg font-medium">Ерөөлийн үг</h2>
-          {entries.wishes.length === 0 && <p className="mt-2 text-soft">Одоогоор ерөөл ирээгүй байна.</p>}
-          <ul className="mt-4">
-            {entries.wishes.map((w) => (
-              <li key={w.id} className="flex items-start justify-between gap-3 border-t border-line py-3">
-                <div className="min-w-0">
-                  <p className="break-words whitespace-pre-line">{w.message}</p>
-                  <p className="text-[15px] text-soft">{w.name}, {timeAgoDate(w.createdAt)}</p>
-                </div>
-                <button type="button" className={del} onClick={() => remove("wishes", w.id, w.name)}>Устгах</button>
-              </li>
-            ))}
-          </ul>
+          {!asking && <p className="mt-3 text-soft">Урилгадаа “Ирэх эсэх” хэсгийг оруулаагүй тул зочид хариу өгөхгүй.</p>}
+          {asking && (
+            <>
+              <dl className={`mt-5 grid grid-cols-2 gap-2.5 ${sides ? "sm:grid-cols-4" : ""}`}>
+                {sums.map((x) => (
+                  <div key={x.label} className={`flex flex-col justify-between rounded-xl px-4 py-3.5 ${x.main ? "bg-blush" : "bg-milk"}`}>
+                    <dt className="text-[13.5px] leading-snug text-soft">{x.label}</dt>
+                    <dd className="mt-1 text-[24px] leading-tight tabular-nums">{x.n} <span className="text-[14px] text-soft">хүн</span></dd>
+                  </div>
+                ))}
+              </dl>
+              <div className={box}>
+                <table className={table}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Зочны нэр</th>
+                      {sides && <th scope="col" className="max-sm:hidden">Аль талаас</th>}
+                      <th scope="col">Ирэх эсэх</th>
+                      <th scope="col">Хэдүүлээ</th>
+                      <th scope="col"><span className="sr-only">Устгах</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...coming, ...away].map((r) => (
+                      <Fragment key={r.id}>
+                        <tr>
+                          <td>
+                            <p className="font-medium">{r.name}</p>
+                            {sides && <p className="text-[13.5px] text-soft sm:hidden">{sideName(r)}</p>}
+                            <p className="text-[12.5px] text-soft min-[360px]:whitespace-nowrap">{timeAgoDate(r.createdAt)}</p>
+                          </td>
+                          {sides && <td className="whitespace-nowrap max-sm:hidden">{sideName(r)}</td>}
+                          <td><span className={`inline-block rounded-full px-2.5 py-0.5 text-[13.5px] whitespace-nowrap max-[359px]:px-2 ${r.attending ? "bg-[#e6efe1] text-[#48613c]" : "bg-milk text-soft"}`}>{r.attending ? "Ирнэ" : "Ирэхгүй"}</span></td>
+                          <td className="whitespace-nowrap tabular-nums">{r.attending ? `${r.guests} хүн` : "–"}</td>
+                          <td className={bin}><Remove name={r.name} onClick={() => remove("rsvps", r.id, r.name)} /></td>
+                        </tr>
+                        {r.note && <tr><td colSpan={sides ? 5 : 4} className="!border-0 !pt-0 text-[14.5px]">“{r.note}”</td></tr>}
+                      </Fragment>
+                    ))}
+                    {rsvps.length === 0 && <tr><td colSpan={sides ? 5 : 4} className={none}>Одоогоор хариу ирээгүй байна.<br />Зочин урилга дээрээс “Хариу өгөх” товчийг дарж бөглөхөд нэр нь энд гарна.</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          <h2 className="mt-12 text-lg font-medium">Зочдын ерөөл</h2>
+          <div className={box}>
+            <table className={table}>
+              <thead>
+                <tr><th scope="col" className="w-[30%] whitespace-nowrap">Зочны нэр</th><th scope="col">Ерөөл</th><th scope="col"><span className="sr-only">Устгах</span></th></tr>
+              </thead>
+              <tbody>
+                {wishes.map((w) => (
+                  <tr key={w.id}>
+                    <td><p className="font-medium">{w.name}</p><p className="text-[12.5px] text-soft min-[360px]:whitespace-nowrap">{timeAgoDate(w.createdAt)}</p></td>
+                    <td className="whitespace-pre-line">{w.message}</td>
+                    <td className={bin}><Remove name={w.name} onClick={() => remove("wishes", w.id, w.name)} /></td>
+                  </tr>
+                ))}
+                {wishes.length === 0 && <tr><td colSpan={3} className={none}>Одоогоор ерөөл ирээгүй байна.</td></tr>}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>
+  );
+}
+
+const box = "mt-4 overflow-hidden rounded-xl border border-line";
+const table = "w-full border-collapse text-left text-[15px] max-[359px]:text-[14px] max-[359px]:[&_td]:!px-1 max-[359px]:[&_th]:!px-1 [&_td]:border-t [&_td]:border-line [&_td]:px-2.5 [&_td]:py-3 [&_td]:align-top [&_td]:break-words sm:[&_td]:px-4 [&_th]:bg-milk [&_th]:px-2.5 [&_th]:py-2.5 [&_th]:text-[13px] [&_th]:font-normal [&_th]:text-soft sm:[&_th]:px-4";
+const none = "text-center text-soft !px-6 !py-8";
+const bin = "w-11 !p-0 max-[359px]:w-8";
+
+function Remove({ name, onClick }: { name: string; onClick: () => void }) {
+  return (
+    <button type="button" aria-label={`${name}: устгах`} title="Устгах" onClick={onClick} className="grid h-12 w-11 max-[359px]:w-8 cursor-pointer place-items-center text-soft hover:text-danger">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3.8h11M5.4 3.8V2h4.2v1.8M3.3 3.8l.6 9.2h7.2l.6-9.2M6.2 6.4v4M8.8 6.4v4" /></svg>
+    </button>
   );
 }

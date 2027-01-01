@@ -8,7 +8,7 @@ import type { Cache, ExecutionContext } from "@cloudflare/workers-types";
  * линкийг олон хүн зэрэг нээхэд сервер, сан руу нэг л удаа хандана. Захиалагчийн нууц хуудас хэзээ ч хадгалагдахгүй.
  */
 const PAGE = /^\/i\/[a-z0-9-]+$/;
-const FILE = /^\/(photos|songs)\/[a-z0-9]+\/[a-z0-9]+(-s)?\.(jpg|mp3)$/;
+const FILE = /^\/(photos|songs)\/[a-z0-9]+\/[a-z0-9]+(-[sc])?\.(jpg|mp3)$/;
 const WISH = /^\/api\/guests\/([a-z0-9-]+)\/wishes$/;
 const CLEANUP = "/api/cleanup";
 /** Зочны шинэ ерөөл бусдад хамгийн ихдээ ийм хугацааны дараа харагдана, секунд. */

@@ -136,7 +136,7 @@ const layouts: Record<Layout, (v: View) => ReactNode> = {
   ),
   plain: (v) => (
     <>
-      <div className={s.stack} style={{ fontSize: fit(v.names, 9, 0.62, 76) }}>{v.names.map((n, i) => <Fragment key={i}>{i > 0 && <span>&amp;</span>}<p data-line={0}>{n}</p></Fragment>)}</div>
+      <div className={s.stack} style={{ fontSize: fit(v.names, 9, 0.62, 76) }}>{v.names.map((n, i) => <Fragment key={i}>{i > 0 && <span data-line={0}>&amp;</span>}<p data-line={0}>{n}</p></Fragment>)}</div>
       <p className={s.small}><L n={1}>{v.when}</L><br /><L n={2}>{v.venue}</L></p>
     </>
   ),

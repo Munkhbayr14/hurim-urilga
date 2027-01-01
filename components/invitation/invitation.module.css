@@ -106,6 +106,17 @@
 /* Үзгийн зам хүрээгүй нарийн ирмэгийг эцэст нь гүйцээнэ */
 .rest { fill: #fff; animation: enter 0.25s ease calc(var(--end) - 0.2s) backwards; }
 @keyframes lift { to { opacity: 0; visibility: hidden; } }
+/* “Урилга нээх” товч хүлээж байх зуур нүүр, гар бичмэлийн хөдөлгөөн эхлэлдээ зогсоно */
+.coverWrap:has(> .veil[data-phase="wait"]) :is([data-line], [data-ink], [data-letter], [data-names] i, [data-photo] img, .pen, .rest, .rule, .rule path) { animation-play-state: paused !important; }
+/* Скрипт ачаалагдахгүй бол бүрхүүл өөрөө арилна */
+.root .veil[data-phase="wait"] { animation: lift 0.6s ease-in-out 10s forwards; }
+.root .veil[data-phase="wait"][data-ready] { animation: none; }
+.veil .gate { position: absolute; top: calc((100% - 60vh) / 2); left: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 16px; padding: 24px 34px; border: 0; background: none; color: #fff; font-family: var(--head); font-size: 17px; font-weight: 330; letter-spacing: 0.03em; white-space: nowrap; cursor: pointer; opacity: 0; visibility: hidden; transition: opacity 0.35s ease, visibility 0.35s; }
+.veil[data-ready][data-phase="wait"] .gate { opacity: 1; visibility: visible; transition: opacity 0.9s ease 0.5s, visibility 0s 0.5s; }
+.gate svg { position: static; translate: none; width: 62px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; animation: float 3.2s ease-in-out infinite alternate; }
+.gate span { padding-bottom: 5px; border-bottom: 1px solid rgb(255 255 255 / 0.55); }
+@keyframes float { from { transform: translateY(3px); } to { transform: translateY(-5px); } }
+.root:has(.veil[data-phase="wait"]) .toast { display: none; }
 .fall { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
 
 /* Дуу */

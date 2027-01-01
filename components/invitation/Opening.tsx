@@ -27,10 +27,15 @@ function Lines({ stay }: { stay: boolean }) {
 /**
  * Нээлт: бараан бүрхүүл дээр үг үзгээр бичигдээд, бүрхүүлтэйгээ хамт бүдгэрнэ.
  * Хөдөлгөөн нь CSS-ээр явдаг тул скрипт ачаалагдахыг хүлээхгүй. Скрипт нь гүйлгэхийг түгжиж, дарахад алгасуулна.
+ *
+ * gate: хөгжимтэй урилга. Утасны хөтөч зочин дэлгэцэд хүрэхээс өмнө дуу гаргадаггүй тул “Урилга нээх” товч хүлээнэ:
+ * дарахад бичиг, хөгжим хамт эхэлнэ. Хөтөч зөвшөөрч хөгжим өөрөө эхэлбэл товч гаралгүй шууд нээгдэнэ.
  */
-export function Opening({ drawing: d, stay }: { drawing: Drawing; /** Цагаан зураас нээлтийн дараа үлдэх үү. null бол нүүр өөрийн зураастай. */ stay: boolean | null }) {
+export function Opening({ drawing: d, gate, stay }: { drawing: Drawing; gate: boolean; /** Цагаан зураас нээлтийн дараа үлдэх үү. null бол нүүр өөрийн зураастай. */ stay: boolean | null }) {
   const veil = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<"write" | "skip" | "done">("write");
+  const [phase, setPhase] = useState<"wait" | "write" | "skip" | "done">(gate ? "wait" : "write");
+  const opened = useRef(0);
+  const open = () => { opened.current = Date.now(); setPhase("write"); };
 
   useEffect(() => {
     const el = veil.current;
@@ -48,14 +53,22 @@ export function Opening({ drawing: d, stay }: { drawing: Drawing; /** Цагаа
     if (box === document.documentElement) box.style.scrollbarGutter = "stable";
     const still = (e: Event) => e.preventDefault();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") setPhase("skip");
+      if (e.key !== "Escape" && e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (phase === "wait") open();
+      else setPhase("skip");
     };
+    // Товч зөвхөн дарахад ажиллах болсон үедээ харагдана.
+    const root = phase === "wait" ? el.closest("article") : null;
+    if (root) el.dataset.ready = "";
+    root?.addEventListener("playing", open, true);
     el.addEventListener("touchmove", still, { passive: false });
     window.addEventListener("keydown", key);
     return () => {
       [box.style.overflow, box.style.scrollbarGutter] = before;
       el.removeEventListener("touchmove", still);
       window.removeEventListener("keydown", key);
+      root?.removeEventListener("playing", open, true);
     };
   }, [phase]);
 
@@ -68,11 +81,21 @@ export function Opening({ drawing: d, stay }: { drawing: Drawing; /** Цагаа
           className={s.veil}
           data-phase={phase}
           style={{ "--end": `${d.end}s`, color: d.color } as CSSProperties}
-          onClick={() => setPhase("skip")}
+          onClick={() => {
+            if (phase === "wait") open();
+            // Товчийг хоёр дарсан хүний бичгийг алгасуулахгүй.
+            else if (Date.now() - opened.current > 700) setPhase("skip");
+          }}
           onAnimationEnd={(e) => { if (e.target === e.currentTarget) setPhase("done"); }}
-          aria-hidden="true"
+          aria-hidden={phase !== "wait"}
         >
           <Handwriting drawing={d} id={`pen-${d.style}`} />
+          {gate && (
+            <button type="button" className={s.gate} tabIndex={phase === "wait" ? 0 : -1}>
+              <svg viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="2" width="60" height="44" rx="5" /><path d="M3.5 5 28 25.5Q32 28.6 36 25.5L60.5 5" /><path d="M32 39.5C27.6 36.4 26 34.6 26 32.6A3.1 3.1 0 0 1 32 31.5 3.1 3.1 0 0 1 38 32.6C38 34.6 36.4 36.4 32 39.5Z" /></svg>
+              <span>Урилга нээх</span>
+            </button>
+          )}
         </div>
       )}
     </>

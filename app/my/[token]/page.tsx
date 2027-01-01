@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Header } from "@/components/site/Chrome";
 import { CATEGORIES } from "@/lib/categories";
@@ -9,7 +10,7 @@ import { shareCard } from "@/lib/share";
 import { TEMPLATES } from "@/lib/templates";
 import { Done } from "./Done";
 import { Guests } from "./Guests";
-import { Phone } from "./Phone";
+import { Keys } from "./Keys";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Миний урилга", robots: { index: false, follow: false } };
@@ -33,11 +34,14 @@ export default async function MyPage({ params }: PageProps<"/my/[token]">) {
         {!closed && <>
         <Done token={token} code={order.id} slug={inv.slug} url={new URL(`/i/${inv.slug}`, SITE_URL).toString()} card={shareCard(category, inv.data)} />
         <Guests token={token} sides={category.couple} asking={inv.data.show.rsvp} />
-        <section className="border-t border-line pt-7">
-          <h2 className="text-lg">Энэ хуудсаа хадгалаарай</h2>
-          <p className="mt-2 max-w-[55ch] text-soft">Зочдын хариуг дараа нь энэ хуудсаас харна. Хуудасны хаягийг зочдод битгий илгээгээрэй. Алдвал “Миний урилга” хэсэгт доорх код, утасны дугаараа бичээд нээнэ.</p>
-          <p className="mt-4">Захиалгын код: <strong className="tracking-wide select-all">{order.id}</strong></p>
-          <Phone token={token} phone={order.phone} />
+        <section aria-labelledby="back-h">
+          <h2 id="back-h" className="text-lg font-medium">Энэ хуудсаа дараа яаж нээх вэ?</h2>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-soft">
+            <li><Link href="/recover" className="text-ink underline underline-offset-4">{new URL("/recover", SITE_URL).host}/recover</Link> хуудсыг ямар ч утас, компьютероос нээнэ.</li>
+            <li>Доорх захиалгын код, утасны дугаараа бичнэ.</li>
+          </ol>
+          <Keys token={token} code={order.id} phone={order.phone} />
+          <p className="mt-4 rounded-xl bg-blush px-4 py-3 text-[15px]">Энэ хуудасны хаягийг зочдод битгий илгээгээрэй. Зочдод зөвхөн дээрх “Зочдод илгээх линк”-ийг явуулна.</p>
         </section>
         </>}
       </main>

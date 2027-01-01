@@ -197,7 +197,7 @@ export function Invitation({
       <div className={`${s.coverWrap} ${still ? "" : opening ? s.enter : `${s.enter} ${s.plain}`}`} data-block="cover" style={opening ? { "--lift": `${opening.end}s` } as CSSProperties : undefined}>
         <Cover templateId={templateId} data={d} />
         {!t.airy && <Falling effect={d.effect} />}
-        {!still && opening && <Opening drawing={opening} stay={OWN.includes(t.layout) ? null : FULL.includes(t.layout)} />}
+        {!still && opening && <Opening drawing={opening} gate={!!music} stay={OWN.includes(t.layout) ? null : FULL.includes(t.layout)} />}
       </div>
 
       {empty("greeting")}

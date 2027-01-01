@@ -1,8 +1,12 @@
 /**
- * Оруулсан зураг бүр хоёр хувьтай: эх нягтаршилтай нь (x.jpg) нүүр, томруулж үзэхэд,
- * жижиг нь (x-s.jpg) хуудасны дундах зураг, чатын картад. Урилгын мэдээлэлд зөвхөн эхнийх нь бичигдэнэ.
+ * Оруулсан зураг бүр гурван хувьтай: эх нягтаршилтай нь (x.jpg) нүүр, томруулж үзэхэд,
+ * жижиг нь (x-s.jpg) хуудасны дундах зурагт, хэвтээ нь (x-c.jpg) чатын картад. Урилгын мэдээлэлд зөвхөн эхнийх нь бичигдэнэ.
  */
 export const smallPhoto = (path: string) => path.replace(/\.jpg$/, "-s.jpg");
+export const cardPhoto = (path: string) => path.replace(/\.jpg$/, "-c.jpg");
+
+/** Чатын картын зургийн хэмжээ. Messenger, Facebook өөр харьцаатай зургийг голоор нь тайрдаг. */
+export const CARD = { width: 1200, height: 630 };
 
 /** JPEG файлын эхнээс өргөн, өндрийг уншина. Хэмжээг нь хэлж өгвөл Facebook, Instagram анхны илгээлтээс л зургийг гаргана. */
 export function jpegSize(b: Uint8Array): { width: number; height: number } | null {

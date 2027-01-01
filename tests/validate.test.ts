@@ -196,7 +196,7 @@ test("товч загвар хэсгүүдийг нууж эхэлнэ, зочд
 });
 
 test("онцгой загвар л өөр үнэтэй", () => {
-  assert.equal(priceOf("yargui"), TEMPLATES.yargui.testPrice ?? 49_000);
+  assert.equal(priceOf("yargui"), 49_000);
   for (const x of TEMPLATE_LIST) if (!x.special) assert.equal(priceOf(x.id), 39_000, x.id);
 });
 
@@ -219,13 +219,13 @@ test("линк илгээхэд гарах карт", () => {
   // Жишээ зураг дээрх хүн зочдод очихгүй.
   assert.equal(card().photo, "/share/wedding.jpg");
   d.gallery = ["/photos/abc/2.jpg"];
-  assert.equal(card().photo, "/photos/abc/2-s.jpg");
+  assert.equal(card().photo, "/photos/abc/2-c.jpg");
   d.show.gallery = false;
   assert.equal(card().own, false);
   d.coverPhoto = "/photos/abc/1.jpg";
-  assert.equal(card().photo, "/photos/abc/1-s.jpg");
+  assert.equal(card().photo, "/photos/abc/1-c.jpg");
   d.sharePhoto = "/photos/abc/3.jpg";
-  assert.equal(card().photo, "/photos/abc/3-s.jpg");
+  assert.equal(card().photo, "/photos/abc/3-c.jpg");
   for (const c of CATEGORY_LIST) assert.deepEqual(jpegSize(readFileSync(new URL(`../public/share/${c.id}.jpg`, import.meta.url))), { width: 1200, height: 630 });
   assert.equal(jpegSize(new Uint8Array([0xff, 0xd8, 0xff])), null);
 });

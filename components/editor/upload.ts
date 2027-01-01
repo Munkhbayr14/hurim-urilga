@@ -1,6 +1,6 @@
 import { api } from "@/lib/client";
 import { isMp3, MAX_SONG_BYTES, SONG_MINUTES } from "@/lib/music";
-import { withoutDetails } from "@/lib/photo";
+import { CARD, withoutDetails } from "@/lib/photo";
 import type { SongJob, SongReply } from "./song.worker";
 
 /** Утасны 12 мегапикселийн зураг (4032×3024) нягтаршлаа огт алдахгүй. iPhone үүнээс том зургийг боловсруулж чаддаггүй. */
@@ -8,19 +8,23 @@ const FULL_SIDE = 4096;
 const FULL_BYTES = 2_500_000;
 /** Хуудасны дундах зураг 480px-ээс өргөн харагддаггүй: богино тал нь 1600px бол хамгийн нарийн дэлгэц дээр ч бүдгэрэхгүй. */
 const SMALL_SIDE = 1600;
-/** WhatsApp үүнээс том зургийг линкийн карт дээр гаргадаггүй. */
 const SMALL_BYTES = 600_000;
+/** WhatsApp 600 KB-аас том зургийг линкийн карт дээр гаргадаггүй. */
+const CARD_BYTES = 300_000;
 
-/** Хэмжээнд нь багтах хамгийн өндөр чанараар JPEG болгоно. Сүүлчийнхээс доош буулгахгүй: нүдэнд мэдэгдэж эхэлнэ. */
-async function draw(img: HTMLImageElement, scale: number, maxBytes: number, qualities: number[]): Promise<Blob> {
+function blank(width: number, height: number): CanvasRenderingContext2D {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.naturalWidth * scale);
-  canvas.height = Math.round(img.naturalHeight * scale);
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d")!;
   ctx.imageSmoothingQuality = "high";
   ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, width, height);
+  return ctx;
+}
+
+/** Хэмжээнд нь багтах хамгийн өндөр чанараар JPEG болгоно. Сүүлчийнхээс доош буулгахгүй: нүдэнд мэдэгдэж эхэлнэ. */
+async function jpeg({ canvas }: CanvasRenderingContext2D, maxBytes: number, qualities: number[]): Promise<Blob> {
   let blob: Blob | null = null;
   for (const quality of qualities) {
     blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
@@ -32,7 +36,49 @@ async function draw(img: HTMLImageElement, scale: number, maxBytes: number, qual
   return blob;
 }
 
-/** Зургийн нягтаршлыг хэвээр үлдээж, зөвхөн файлын хэмжээг багасгаад жижиг хувьтай нь хамт илгээнэ. */
+function draw(img: HTMLImageElement, scale: number, maxBytes: number, qualities: number[]): Promise<Blob> {
+  const ctx = blank(Math.round(img.naturalWidth * scale), Math.round(img.naturalHeight * scale));
+  ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  return jpeg(ctx, maxBytes, qualities);
+}
+
+/** Чатын карт: зураг толгой, хөлгүй бүтнээрээ багтаж, үлдсэн зайд захынх нь өнгө зөөлөн үргэлжилнэ. */
+function drawCard(img: HTMLImageElement): Promise<Blob> {
+  const { width: W, height: H } = CARD;
+  const [iw, ih] = [img.naturalWidth, img.naturalHeight];
+  const scale = Math.min(W / iw, H / ih);
+  const [w, h] = [Math.round(iw * scale), Math.round(ih * scale)];
+  const [x, y] = [Math.round((W - w) / 2), Math.round((H - h) / 2)];
+  const upright = x > 0;
+  const ctx = blank(W, H);
+  for (const end of [0, 1]) {
+    // Захын нарийн зурвасыг хэдхэн цэг болтол жижигрүүлээд сунгана: өнгө нь үлдэж, дүрс нь арилна.
+    const [sw, sh] = upright ? [iw * 0.03, ih] : [iw, ih * 0.03];
+    const few = blank(upright ? 1 : 12, upright ? 8 : 1);
+    few.drawImage(img, end * (iw - sw), end * (ih - sh), sw, sh, 0, 0, few.canvas.width, few.canvas.height);
+    const soft = blank(upright ? 1 : 120, upright ? 80 : 1);
+    soft.drawImage(few.canvas, 0, 0, soft.canvas.width, soft.canvas.height);
+    if (upright) ctx.drawImage(soft.canvas, end * (W / 2), 0, W / 2, H);
+    else ctx.drawImage(soft.canvas, 0, end * (H / 2), W, H / 2);
+  }
+  // Зургийн зах хурц зураасаар тасрахгүй, дэвсгэртээ уусна.
+  const photo = document.createElement("canvas").getContext("2d")!;
+  [photo.canvas.width, photo.canvas.height] = [w, h];
+  photo.imageSmoothingQuality = "high";
+  photo.drawImage(img, 0, 0, w, h);
+  if (x > 0 || y > 0) {
+    const edge = photo.createLinearGradient(0, 0, upright ? w : 0, upright ? 0 : h);
+    const fade = 40 / (upright ? w : h);
+    for (const [at, alpha] of [[0, 0], [fade, 1], [1 - fade, 1], [1, 0]] as const) edge.addColorStop(at, `rgb(0 0 0 / ${alpha})`);
+    photo.globalCompositeOperation = "destination-in";
+    photo.fillStyle = edge;
+    photo.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(photo.canvas, x, y);
+  return jpeg(ctx, CARD_BYTES, [0.88, 0.82, 0.76]);
+}
+
+/** Зургийн нягтаршлыг хэвээр үлдээж, зөвхөн файлын хэмжээг багасгаад жижиг, чатын хувьтай нь хамт илгээнэ. */
 export async function uploadPhoto(token: string, file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -47,7 +93,8 @@ export async function uploadPhoto(token: string, file: File): Promise<string> {
     const same = long <= FULL_SIDE && file.size <= FULL_BYTES ? withoutDetails(new Uint8Array(await file.arrayBuffer())) : null;
     const full = same ? new Blob(same) : await draw(img, Math.min(1, FULL_SIDE / long), Math.min(FULL_BYTES, file.size), [0.9, 0.86, 0.82]);
     const small = await draw(img, Math.min(1, SMALL_SIDE / short, FULL_SIDE / long), SMALL_BYTES, [0.86, 0.82, 0.78, 0.74]);
-    return (await api<{ path: string }>(`/api/invitations/${token}/photos?small=${small.size}`, "POST", new Blob([small, full]))).path;
+    const card = await drawCard(img);
+    return (await api<{ path: string }>(`/api/invitations/${token}/photos?small=${small.size}&card=${card.size}`, "POST", new Blob([small, card, full]))).path;
   } finally {
     URL.revokeObjectURL(url);
   }

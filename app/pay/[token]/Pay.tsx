@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Qr } from "@/components/Qr";
 import { api, errorText } from "@/lib/client";
 import type { BankLink } from "@/lib/qpay";
-import { Phone } from "@/app/my/[token]/Phone";
+import { Keys } from "@/app/my/[token]/Keys";
 
 type Props = {
   token: string;
@@ -140,8 +140,7 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
       </div>
 
       <div className="mt-8 border-t border-line pt-5">
-        <p className="text-soft">Захиалгын код: <span className="font-medium text-ink">{code}</span></p>
-        <Phone token={token} phone={phone} />
+        <Keys token={token} code={code} phone={phone} />
         <p className="mt-3 text-soft">Төлсний дараа урилгаа засах боломжгүй.</p>
       </div>
     </>
