@@ -103,7 +103,7 @@ function Family({ look, people }: { look: FamilyId; people: Kin[] }) {
   if (look === "heart")
     return people.map((p, i) => (
       <div key={p.id} className={s.joined} data-reveal="" data-fx="steps">
-        {i > 0 && <span className={`${s.heart} ${s.link}`} aria-hidden="true">{" "}</span>}
+        {i > 0 && <svg viewBox="-3 -1 20 14" className={s.link} aria-hidden="true"><path d="M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z" /></svg>}
         {p.elders.length > 0 && <p><Joined items={p.elders} by={s.dot} />{p.child && ` ${p.child}`}</p>}
         <p className={s.role}>{p.role}</p>
         {p.name !== p.role && <p className={s.kinName}><Letters text={p.name} /></p>}

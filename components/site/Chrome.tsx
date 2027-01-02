@@ -107,7 +107,7 @@ export function Footer() {
             </p>
           </div>
           <div className="sm:text-right">
-            <p>Баярт өдөр тань мартагдашгүй дурсамж болог <span className="text-rose" aria-hidden="true">♥</span></p>
+            <p>Баярт өдөр тань мартагдашгүй дурсамж болог <svg viewBox="0 0 14 12" className="inline h-[10px] w-3 fill-current text-rose" aria-hidden="true"><path d="M7 11.500C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z" /></svg></p>
             <p>© <span className="uppercase">{SITE_NAME}</span></p>
           </div>
         </div>

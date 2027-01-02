@@ -158,9 +158,11 @@
 .dot, .bar, .heart { white-space: normal; }
 .dot { word-spacing: 1.3em; background: radial-gradient(circle, currentColor 0.055em, transparent 0.09em) center / 100% 100% no-repeat; }
 .bar { word-spacing: 1.7em; background: linear-gradient(rgb(0 0 0 / 0.22), rgb(0 0 0 / 0.22)) center / 1px 12px no-repeat; }
-.heart { word-spacing: 2.6em; background: #333; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Cpath d='M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z'/%3E%3C/svg%3E") center / 14px no-repeat; }
+/* mask биш: iPhone мөрийн дундах mask-ийг хар дөрвөлжин болгодог. */
+.heart { word-spacing: 2.6em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Cpath fill='%23333' d='M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .root .greeting .sign { padding: 40px 24px 56px; }
-.wide { display: block; width: 100%; max-height: 640px; object-fit: cover; }
+/* 2/3: зураг ачаалагдахаас өмнө зайг нь эзлүүлж, гүйлгэх үед хуудас үсрэхээс сэргийлнэ. */
+.wide { display: block; width: 100%; aspect-ratio: auto 2 / 3; max-height: 640px; object-fit: cover; }
 /* Гар бичмэл тод уншигдахаар зургийг бага зэрэг харлуулна */
 .shaded { position: relative; color: #fff; }
 .shaded img { filter: brightness(0.8); }
@@ -396,7 +398,7 @@
 .joined { display: grid; justify-items: center; gap: 5px; }
 .joined + .joined { margin-top: 20px; }
 .joined p:not(.role, .kinName) { font-size: 13.4px; color: var(--soft); }
-.link { width: 20px; height: 14px; margin-bottom: 18px; background-color: var(--main); opacity: 0.6; }
+.link { width: 20px; height: 14px; margin-bottom: 18px; fill: var(--main); opacity: 0.6; }
 .role { font-size: 13.6px; color: var(--deep); }
 .root .kinName { font-family: var(--head); font-size-adjust: var(--head-fit); font-style: var(--slant); font-weight: 310; font-size: 23px; line-height: 1.35; color: var(--deep); overflow-wrap: anywhere; }
 

@@ -67,12 +67,15 @@ const Hearts = ({ v }: { v: View }) => (
 
 const When = ({ v }: { v: View }) => <p className={s.small}><L n={1}>{v.when}</L><br /><L n={2}>{v.venue}</L></p>;
 
+/** Хальсны кадрын дугаар. Сум нь зураас: iPhone "▶" тэмдэгтийг emoji болгодог. */
+const FrameNo = ({ n }: { n: string }) => <span><i className={s.arrow} />{n}</span>;
+
 const layouts: Record<Layout, (v: View) => ReactNode> = {
   film: (v) => (
     <>
       <div className={s.frames}><Img src={v.cover} /><Img src={v.second} /></div>
-      <p className={`${s.edge} ${s.left}`}><span data-line={1}>{v.date}</span><span data-line={1}>{[v.weekday, v.time].filter(Boolean).join(" · ")}</span><span>▶ 12А</span></p>
-      <p className={`${s.edge} ${s.right}`}><span>▶ 13А</span><span data-line={0}>{v.names.join(" & ")}</span><span>▶ 12А</span></p>
+      <p className={`${s.edge} ${s.left}`}><span data-line={1}>{v.date}</span><span data-line={1}>{[v.weekday, v.time].filter(Boolean).join(" · ")}</span><FrameNo n="12А" /></p>
+      <p className={`${s.edge} ${s.right}`}><FrameNo n="13А" /><span data-line={0}>{v.names.join(" & ")}</span><FrameNo n="12А" /></p>
     </>
   ),
   twin: (v) => (

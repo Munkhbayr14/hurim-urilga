@@ -23,6 +23,8 @@
 }
 .layer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .cover p { margin: 0; }
+/* globals.css-ийн pretty-г болиулна: Safari жижиг бичгийг зай байсан ч хоёр мөр болгодог. */
+:where(.cover) p { text-wrap: wrap; }
 /* Хүний толгой ихэвчлэн зургийн дээд хэсэгт байдаг тул илүүг нь доороос нь түлхүү тайрна. */
 .fill, .photo { object-fit: cover; object-position: 50% 25%; }
 .fill { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
@@ -32,6 +34,8 @@
 .pre { white-space: pre-line; }
 .line { white-space: nowrap; }
 .small { font-size: 3.9cqw; font-weight: 380; line-height: 1.75; white-space: pre-wrap; }
+/* Бүтэн өргөнөөр: агуулгаараа хэмжээлэгдсэн бичгийг Safari жижиг карт дээр хэрэггүй хоёр мөр болгодог. */
+.layer > :is(p:not(.line, .edge), .middle, div:not([class])), .sheet > p { align-self: stretch; }
 .caps { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 320; }
 .thin { font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 300; line-height: 1.25; white-space: pre-line; }
 /* Хосын нэр нарийхан, налуу */
@@ -43,12 +47,16 @@
 .dot, .bar, .heart { white-space: normal; }
 .dot { word-spacing: 0.5em; background: radial-gradient(circle, currentColor 0.045em, transparent 0.075em) center / 100% 100% no-repeat; }
 .bar { word-spacing: 1.05em; background: linear-gradient(currentColor, currentColor) center / 0.07em 0.85em no-repeat; }
-.heart { word-spacing: 1.65em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Cpath d='M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z'/%3E%3C/svg%3E") center / 3.4cqw no-repeat; }
+/* mask биш: iPhone мөрийн дундах mask-ийг хар дөрвөлжин болгодог. */
+.heart { word-spacing: 1.65em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 12'%3E%3Cpath fill='%23333' d='M7 11.5C2.500 8.500.500 6.200.500 3.800A3.300 3.300 0 0 1 7 2.400a3.300 3.300 0 0 1 6.500 1.400c0 2.400-2 4.700-6.500 7.700Z'/%3E%3C/svg%3E") center / 3.4cqw no-repeat; }
 
-/* Хальсны хоёр кадр */
-.frames { position: absolute; top: 10cqw; left: 10cqw; right: 10cqw; bottom: 26cqw; display: grid; grid-template-rows: 1fr 1fr; gap: 5cqw; max-height: 170cqw; }
+/* Хальсны хоёр кадр.
+   Өндрийг шууд өгнө: top, bottom, max-height-аар тооцуулбал Safari зургийг мөрөөс нь хэтрүүлж давхцуулдаг. */
+.film { --strip: min(170cqw, 100cqh - 36cqw); }
+.frames { position: absolute; top: 10cqw; left: 10cqw; right: 10cqw; height: var(--strip); display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 5cqw; }
 .frames img { min-height: 0; border-radius: 3cqw; filter: grayscale(1) contrast(1.05); }
-.edge { position: absolute; top: 10cqw; bottom: 26cqw; max-height: 170cqw; width: 10cqw; display: grid; grid-template-columns: 1fr auto 1fr; writing-mode: vertical-rl; rotate: 180deg; align-items: center; font-size: 3.6cqw; line-height: 10cqw; white-space: nowrap; }
+.edge { position: absolute; top: 10cqw; height: var(--strip); width: 10cqw; display: grid; grid-template-columns: 1fr auto 1fr; writing-mode: vertical-rl; rotate: 180deg; align-items: center; font-size: 3.6cqw; line-height: 10cqw; white-space: nowrap; }
+.arrow { display: inline-block; width: 2.7cqw; height: 2.9cqw; margin-inline-end: 1.6cqw; vertical-align: middle; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .edge span:first-child { justify-self: start; }
 .edge span:last-child { justify-self: end; }
 .edge.left { left: 0; }
@@ -61,7 +69,7 @@
 .pair { display: grid; grid-template-rows: 1fr 1fr; gap: 4cqw; width: 67cqw; flex: 0 1 138cqw; min-height: 0; }
 .pair img { min-height: 0; border-radius: 1.5cqw; }
 .twin .caps { margin-top: 3cqw; color: #15122e; }
-.quote { font-size: 4.1cqw; line-height: 1.5; color: #555; text-wrap: balance; }
+p.quote { font-size: 4.1cqw; line-height: 1.5; color: #555; text-wrap: balance; }
 
 /* Урсах зураас */
 .ribbon { background: #3a352f; color: #fff; }
@@ -140,7 +148,7 @@
 .half .top .photo { position: absolute; inset: 0; z-index: -1; }
 .half .top .shade { z-index: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0) 42%); }
 .half .top .caps { position: absolute; top: 16.5cqw; left: 0; right: 0; }
-.words { display: grid; gap: 5cqw; padding: 9cqw 8cqw 11cqw; font-size: 4.3cqw; line-height: 1.75; }
+.words { width: 100%; display: grid; gap: 5cqw; padding: 9cqw 8cqw 11cqw; font-size: 4.3cqw; line-height: 1.75; }
 
 /* Зурагт хуудас */
 .poster { background: #37536b; color: #fff; }
