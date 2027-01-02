@@ -20,14 +20,14 @@ export function Header() {
               ))}
             </div>
           </div>
-          <Link href="/recover" className="hidden shrink-0 text-soft hover:underline sm:block">Хийсэн урилгаа олох ↗</Link>
         </div>
       </div>
       <header className="border-b border-line bg-paper">
-        <div className="wide flex h-16 items-center gap-3 2xl:h-[72px]">
-          <Link href="/" className="logo mr-auto text-[19px] sm:text-[20px] xl:ml-[3px] 2xl:text-[23px]">{SITE_NAME}</Link>
+        <div className="wide flex h-16 items-center gap-2 sm:gap-3 2xl:h-[72px]">
+          <Link href="/" className="logo mr-auto text-[19px] max-[359px]:text-[16px] sm:text-[20px] xl:ml-[3px] 2xl:text-[23px]">{SITE_NAME}</Link>
           <Nav />
-          <Link href="/templates" className="btn-dark hidden text-[12.5px] min-[400px]:inline-flex 2xl:min-h-[46px] 2xl:px-[22px] 2xl:text-[14.5px]"><Sparkles />Урилга хийх</Link>
+          <Link href="/recover" className="relative inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-petal bg-blush px-3.5 text-[13px] font-medium whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-petal max-[359px]:px-2 max-[359px]:text-[12px] 2xl:min-h-[46px] 2xl:px-5 2xl:text-[14.5px]"><span className="max-[374px]:hidden"><Icon name="envelope" size={16} /></span>Миний урилга</Link>
+          <Link href="/templates" className="btn-dark hidden text-[12.5px] min-[540px]:inline-flex 2xl:min-h-[46px] 2xl:px-[22px] 2xl:text-[14.5px]"><Sparkles />Урилга хийх</Link>
           <Menu />
         </div>
       </header>
@@ -72,6 +72,7 @@ export function Footer() {
     { href: "/news#sanal", label: "Санал хүсэлт" },
     ...(SUPPORT.instagram ? [{ href: SUPPORT.instagram, label: "Instagram" }] : []),
     { href: "/recover", label: "Миний урилга" },
+    { href: "/texts", label: "Урилгын үг" },
     { href: "/terms", label: "Үйлчилгээний нөхцөл" },
     { href: "/privacy", label: "Нууцлалын бодлого" },
   ];
@@ -135,17 +136,17 @@ export function HelpBubble({ raised = false }: { raised?: boolean }) {
       href="/guide"
       aria-label="Тусламж, заавар"
       title="Тусламж, заавар"
-      className={`fixed right-5 z-30 grid size-14 place-items-center rounded-[28px_28px_28px_6px] bg-petal text-[#222] shadow-[0_6px_16px_rgb(0_0_0/0.14)] transition-transform hover:-translate-y-0.5 md:right-[29px] ${raised ? "bottom-[41px] max-md:hidden" : "bottom-6 md:bottom-[41px]"}`}
+      className={`fixed right-5 z-30 grid size-14 place-items-center rounded-[28px_28px_28px_6px] bg-petal shadow-[0_6px_16px_rgb(0_0_0/0.14)] transition-transform hover:-translate-y-0.5 md:right-[29px] ${raised ? "bottom-[84px] max-md:hidden min-[1200px]:bottom-[41px]" : "bottom-6 md:bottom-[41px]"}`}
     >
-      <Monogram />
+      <Logo />
     </Link>
   );
 }
 
-/** Гараар бичсэн У үсэг. */
-const Monogram = () => (
-  <svg width="34" height="36" viewBox="0 0 34 36" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path strokeWidth="1.7" d="M8 6c-3 5-3 11 2 12 6 1 11-6 13-13-1 9-3 18-7 24-2 3-7 4-8 1-1-4 7-8 13-11 4-2 7-4 9-7" />
-    <path strokeWidth="1" d="M8 6c1-2 4-3 5-1M23 5c1-2 3-3 5-2" />
+/** cople лого. Хөтчийн табны дүрстэй (app/icon.svg) ижил зураас. */
+const Logo = () => (
+  <svg width="30" height="30" viewBox="5 11 82 82" fill="none" aria-hidden="true">
+    <path d="M72.98 32.72A30 30 0 1 0 72.98 71.28" stroke="#2d2140" strokeWidth="17" strokeLinecap="round" />
+    <path fill="#ff4d6d" transform="rotate(-12 51 52) translate(32 33.4) scale(.38)" d="M50 24C47 17 42 13 34.5 13C22.5 13 12 22.5 12 37C12 57 33 72 47.5 83Q50 85 52.5 83C67 72 88 57 88 37C88 22.5 77.5 13 65.5 13C58 13 53 17 50 24Z" />
   </svg>
 );

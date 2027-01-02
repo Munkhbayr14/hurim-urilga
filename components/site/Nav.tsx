@@ -10,7 +10,6 @@ import { Sparkles } from "./Sparkles";
 const PAGES = [
   { href: "/qr", label: "QR код" },
   { href: "/benefits", label: "Давуу тал" },
-  { href: "/texts", label: "Урилгын үг" },
   { href: "/guide", label: "Заавар" },
   { href: "/news", label: "Шинэ мэдээ" },
 ];
@@ -53,7 +52,7 @@ export function Menu() {
   useEffect(() => { box.current?.close(); }, [path]);
   return (
     <>
-      <button type="button" aria-label="Цэс нээх" aria-haspopup="dialog" onClick={() => box.current?.showModal()} className="-mr-[4px] grid size-11 cursor-pointer place-items-center 2xl:hidden">
+      <button type="button" aria-label="Цэс нээх" aria-haspopup="dialog" onClick={() => box.current?.showModal()} className="-mr-[4px] grid size-11 shrink-0 cursor-pointer place-items-center 2xl:hidden">
         <span className="grid w-[18px] gap-[6px]" aria-hidden="true"><i className="h-[1.5px] bg-[#8d8888]" /><i className="h-[1.5px] bg-[#8d8888]" /></span>
       </button>
       <dialog ref={box} aria-label="Цэс" className="drawer overscroll-contain" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -67,6 +66,10 @@ export function Menu() {
           </div>
           <nav aria-label="Цэс" className="px-4 pt-3.5 pb-6" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) close(); }}>
             <Link href="/templates" className="btn-dark mx-1 flex min-h-12 text-[14px]"><Sparkles />Урилга хийх</Link>
+            <Link href="/recover" aria-current={path === "/recover" ? "page" : undefined} className="mx-1 mt-2 flex min-h-[62px] items-center gap-3 rounded-xl border border-petal bg-blush px-4 py-2.5 hover:bg-petal">
+              <Icon name="envelope" size={20} />
+              <span><span className="block text-[15px] font-medium">Миний урилга</span><span className="mt-0.5 block text-[12px] leading-snug text-soft">Хийсэн урилга, зочдын хариу</span></span>
+            </Link>
             <ul className="mt-5 grid gap-2">
               {EVENTS.map((x) => (
                 <li key={x.href}>
@@ -80,7 +83,6 @@ export function Menu() {
             <ul className="mx-2 mt-5 border-t border-line pt-5">
               {PAGES.map((x) => <li key={x.href}><Link href={x.href} aria-current={path === x.href ? "page" : undefined} className="flex min-h-12 items-center px-2 text-[14px] font-medium hover:underline aria-[current]:text-rosy">{x.label}</Link></li>)}
             </ul>
-            <Link href="/recover" className="mt-4 flex min-h-12 items-center justify-between rounded-lg bg-[#f1f0ec] px-3.5 text-[13px] text-soft hover:bg-blush">Хийсэн урилгаа олох<Icon name="up" size={16} /></Link>
             <div className="mt-4 rounded-lg bg-blush px-4 pt-3 pb-4">
               <p className="text-[14px] font-medium">Урилга хэрхэн хийх вэ?</p>
               <ol className="mt-2 grid gap-2">
