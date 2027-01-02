@@ -4,7 +4,11 @@
   "name": "hurim-urilga",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "routes": [{ "pattern": "hurim.cople.app", "custom_domain": true }],
+  "routes": [
+    { "pattern": "online-urilga.cople.app", "custom_domain": true },
+    // Хуучин хаяг. Илгээсэн линк, хэвлэсэн QR ажиллах ёстой тул битгий хасаарай: шинэ хаяг руу чиглүүлнэ (worker.ts).
+    { "pattern": "hurim.cople.app", "custom_domain": true }
+  ],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "hurim-urilga" }],
   "d1_databases": [
@@ -25,7 +29,7 @@
   ],
   "vars": {
     // Домэйнээ солих бол дээрх routes-ийг хамт солино. QPay энэ хаяг руу төлбөрийн мэдэгдэл илгээнэ.
-    "SITE_URL": "https://hurim.cople.app",
+    "SITE_URL": "https://online-urilga.cople.app",
     // "live" = жинхэнэ QPay. "mock" зөвхөн localhost дээр ажиллана.
     "QPAY_MODE": "live",
     "QPAY_BASE_URL": "https://merchant.qpay.mn"

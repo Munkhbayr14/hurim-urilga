@@ -2,7 +2,7 @@
 export const SITE_NAME = "Онлайн Урилга";
 
 /** Сайтын хуудсуудыг чатаар илгээхэд гарах зургийн хаяг. wrangler.jsonc-ийн SITE_URL-тэй ижил байна. */
-export const SITE_ORIGIN = "https://hurim.cople.app";
+export const SITE_ORIGIN = "https://online-urilga.cople.app";
 
 /** Нэг урилгын үнэ, төгрөгөөр. */
 export const PRICE_MNT = 39_000;

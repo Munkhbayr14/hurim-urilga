@@ -11,6 +11,13 @@ const PAGE = /^\/i\/[a-z0-9-]+$/;
 const FILE = /^\/(photos|songs)\/[a-z0-9]+\/[a-z0-9]+(-[sc])?\.(jpg|mp3)$/;
 const WISH = /^\/api\/guests\/([a-z0-9-]+)\/wishes$/;
 const CLEANUP = "/api/cleanup";
+/** Өмнөх хаяг. Хуудсыг нь шинэ хаяг руу чиглүүлнэ. */
+const OLD_HOST = "hurim.cople.app";
+/**
+ * Хуучин хаяг дээр хэвээр ажиллах зүйлс: QPay-ийн мэдэгдэл, нээлттэй байсан хуудасны хүсэлт, зураг, дуу.
+ * /recover: хөтөч дээр хадгалсан ноорогийн жагсаалт (lib/recent.ts) хаяг бүрд тусдаа тул хуучнаа эндээс л олно.
+ */
+const STAYS = /^\/(recover$|(api|_next|photos|songs)\/)/;
 /** Зочны шинэ ерөөл бусдад хамгийн ихдээ ийм хугацааны дараа харагдана, секунд. */
 const PAGE_SECONDS = 60;
 
@@ -23,6 +30,8 @@ const worker = {
     const pageKey = (path: string) => `${url.origin}${path}?v=${env.VERSION?.id ?? ""}`;
 
     if (url.pathname === CLEANUP) return new Response("Not found", { status: 404 });
+    if (url.hostname === OLD_HOST && (req.method === "GET" || req.method === "HEAD") && !req.headers.has("rsc") && !STAYS.test(url.pathname))
+      return new Response(null, { status: 301, headers: { location: new URL(url.pathname + url.search, env.SITE_URL).toString(), "cache-control": "public, max-age=3600" } });
 
     const wish = req.method === "POST" && WISH.exec(url.pathname);
     if (wish) {
