@@ -79,7 +79,7 @@
 
 /* Нүүр */
 /* Намхан дэлгэц, апп доторх хөтчид нүүр шахагдахгүй: өргөнөөсөө дор хаяж 1.6 дахин өндөр. */
-.coverWrap { --h: var(--cover-h, max(100svh, min(160vw, 640px))); position: relative; min-height: var(--h); height: var(--h); max-height: 980px; }
+.coverWrap { --h: var(--cover-h, max(var(--screen, 100svh), min(160vw, 640px))); position: relative; min-height: var(--h); height: var(--h); max-height: 980px; }
 /* Нүүрний бичиг мөр мөрөөрөө тодорно. Нээлтгүй үед (.plain) зураг нь ч аажим гарна. */
 .enter [data-line] { animation: clear 1.1s ease-out calc(var(--n, 0) * 0.15s) backwards; }
 .enter span[data-line]:not([data-gap]) { display: inline-block; }
@@ -166,7 +166,7 @@
 .photoScript[data-reveal="wait"] :is(.pen, .rest) { animation: none; }
 
 /* Том огноо */
-.bigDate { display: grid; place-content: center; min-height: min(100svh, 844px); background: var(--wash); color: #fff; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 300; font-size: 66px; line-height: 1.2; text-align: center; }
+.bigDate { display: grid; place-content: center; min-height: min(var(--screen, 100svh), 844px); background: var(--wash); color: #fff; font-family: var(--head); font-size-adjust: var(--head-fit); font-weight: 300; font-size: 66px; line-height: 1.2; text-align: center; }
 .bigDate p { overflow: hidden; white-space: nowrap; }
 .bigDate span { display: inline-block; transition: transform 1.6s var(--slow), opacity 1.3s ease; }
 .root .bigDate[data-reveal="wait"] { opacity: 1; translate: none; }
@@ -400,7 +400,8 @@
 /* Зөөлөн загвар (Template.airy): бүх хэсэг нэг цагаан цаасан дээр, нарийн налуу бичиг, дэлбээ бүх хуудсаар унана */
 .airy { --sheet: color-mix(in srgb, var(--t8) 30%, #fff); --rim: color-mix(in srgb, var(--t57) 46%, #fff); background: var(--sheet); font-weight: 400; isolation: isolate; }
 .drifting { position: sticky; top: 0; z-index: 3; height: 0; pointer-events: none; }
-.drifting canvas { height: var(--cover-h, 100svh); }
+/* Хөтчийн самбар нуугдахад нэмж гарах доод зурвасыг ч дэлбээ хамарна */
+.drifting canvas { height: var(--cover-h, calc(var(--screen, 100svh) + 120px)); }
 .airy :is(.w0, .w1, .w8, .w20, .w57, .ending, .share) { background: none; }
 .airy .section { padding: 52px 28px; }
 .gleam { display: block; width: 140px; margin: 0 auto 26px; color: var(--main); overflow: visible; }
@@ -555,7 +556,7 @@
 @keyframes settle { from { transform: scale(1.22); } }
 
 /* Хаагдсан урилгын талархал (Farewell.tsx) */
-.bye { display: grid; justify-items: center; grid-template-rows: 1fr auto; min-height: 100svh; padding: 56px 28px 36px; background: var(--t8); text-align: center; }
+.bye { display: grid; justify-items: center; grid-template-rows: 1fr auto; min-height: var(--screen, 100svh); padding: 56px 28px 36px; background: var(--t8); text-align: center; }
 .byeText { align-self: center; display: grid; justify-items: center; gap: 22px; line-height: 1.9; }
 .bye h1 { display: grid; place-items: center; min-height: 110px; margin: 0; font-family: var(--head); font-size: 34px; font-weight: 330; color: var(--deep); }
 .bye h1 svg { min-width: 240px; max-width: 100%; height: auto; max-height: 150px; overflow: visible; }

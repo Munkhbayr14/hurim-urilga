@@ -199,7 +199,7 @@ export function Preview({ id, prev, next, opening }: { id: TemplateId; prev: Tem
             tabIndex={0}
             role="region"
             aria-label={`${t.name} загварын жишээ урилга, доош гүйлгэж үзнэ үү`}
-            className="mx-auto w-full max-w-[480px] md:[--cover-h:min(860px,calc(100svh-210px))] lg:min-h-0 lg:w-[376px] lg:max-w-full lg:flex-1 lg:overflow-y-auto lg:rounded-[32px] lg:bg-paper lg:shadow-[0_18px_50px_rgb(0_0_0/0.35)] lg:outline lg:outline-white/25 lg:[--cover-h:calc(100dvh-176px)] lg:[scrollbar-width:none]"
+            className="mx-auto w-full max-w-[480px] md:[--cover-h:min(860px,calc(var(--screen,100svh)-210px))] lg:min-h-0 lg:w-[376px] lg:max-w-full lg:flex-1 lg:overflow-y-auto lg:rounded-[32px] lg:bg-paper lg:shadow-[0_18px_50px_rgb(0_0_0/0.35)] lg:outline lg:outline-white/25 lg:[--cover-h:calc(100dvh-176px)] lg:[scrollbar-width:none]"
           >
             {invitation}
           </div>

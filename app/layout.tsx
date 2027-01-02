@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Screen } from "@/components/Screen";
 import { SITE_NAME, SITE_ORIGIN } from "@/lib/config";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="mn" className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        <Screen />
+        {children}
+      </body>
     </html>
   );
 }

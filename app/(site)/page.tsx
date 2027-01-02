@@ -45,7 +45,7 @@ export default function Home() {
       {/* JS ачаалагдаагүй үед хөдөлгөөнт хэсгүүд нуугдаж үлдэхгүй. */}
       <noscript><style>{`main [style*="opacity"] { opacity: 1 !important; transform: none !important; }`}</style></noscript>
       <div>
-        <section className="relative isolate grid min-h-[max(560px,calc(100svh-112px))] place-items-center overflow-hidden bg-[#4a3c33] text-center text-white">
+        <section className="relative isolate grid min-h-[max(560px,calc(var(--screen,100svh)-112px))] place-items-center overflow-hidden bg-[#4a3c33] text-center text-white">
           <Drift src="/samples/hero-hands.webp" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover object-[62%_50%]" />
           <div className="absolute inset-0 -z-10 bg-[#2a201a]/60" />
           <div className="px-5 pb-[124px]">
