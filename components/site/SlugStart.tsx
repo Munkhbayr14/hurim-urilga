@@ -7,7 +7,7 @@ import { rememberSlug } from "@/lib/recent";
 
 const never = () => () => {};
 
-/** Хаягаа шалгаад загвар сонгох руу орно. Хаяг захиалгын маягт дээр бөглөгдсөн гарна. */
+/** Хаягаа шалгаад загвар сонгох руу орно. Хаяг засварын сүүлийн алхамд (Finish.tsx) бөглөгдсөн гарна. */
 export function SlugStart() {
   const router = useRouter();
   const host = useSyncExternalStore(never, () => window.location.host, () => "");

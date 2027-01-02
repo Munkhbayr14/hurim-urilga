@@ -32,12 +32,12 @@ export function removeRecent(token: string): Recent[] {
 
 const SLUG_KEY = "urilga-slug";
 
-/** Нүүр хуудсанд бичсэн хаягийг захиалгын маягт хүртэл авч явна. */
+/** Нүүр хуудсанд бичсэн хаягийг урилга үүсгэх хүртэл авч явна. */
 export function rememberSlug(slug: string) {
   try {
     sessionStorage.setItem(SLUG_KEY, slug);
   } catch {
-    /* хадгалахгүй бол маягт дээр дахин бичнэ */
+    /* хадгалахгүй бол төлөхийн өмнө дахин бичнэ */
   }
 }
 

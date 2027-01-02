@@ -22,18 +22,14 @@ export function OrderForm({ template }: { template: TemplateId }) {
   const [groom, setGroom] = useState("");
   const [bride, setBride] = useState("");
   const [date, setDate] = useState("");
-  const [slug, setSlug] = useState("");
   const [greeting, setGreeting] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const category = TEMPLATES[template].category;
   useEffect(() => {
-    // Нүүрт бичсэн хаяг, сонгосон үг. sessionStorage серверт байхгүй тул ачаалсны дараа уншина.
-    const frame = requestAnimationFrame(() => {
-      setSlug((now) => now || recallSlug());
-      setGreeting(recallText(category));
-    });
+    // Сонгосон үг. sessionStorage серверт байхгүй тул ачаалсны дараа уншина.
+    const frame = requestAnimationFrame(() => setGreeting(recallText(category)));
     return () => cancelAnimationFrame(frame);
   }, [category]);
 
@@ -57,11 +53,8 @@ export function OrderForm({ template }: { template: TemplateId }) {
     setBusy(true);
     setError("");
     try {
-      if (slug.trim()) {
-        const r = await api<{ free: boolean }>(`/api/slugs/${encodeURIComponent(slug.trim())}`);
-        if (!r.free) throw new Error("Энэ хаягийг өөр хүн авсан байна. Өөр хаяг бичих эсвэл хоосон үлдээнэ үү.");
-      }
-      const { token } = await api<{ token: string }>("/api/orders", "POST", { template, details: { groom, bride, date, tone, font, slug, greeting } });
+      // Хаягаа төлөхийн өмнө сонгоно. Нүүр хуудсанд бичсэн бол тэнд нь бөглөгдсөн байна.
+      const { token } = await api<{ token: string }>("/api/orders", "POST", { template, details: { groom, bride, date, tone, font, slug: recallSlug(), greeting } });
       router.push(`/edit/${token}`);
     } catch (err) {
       setError(errorText(err));
@@ -95,11 +88,8 @@ export function OrderForm({ template }: { template: TemplateId }) {
                 <input value={bride} onChange={(e) => setBride(e.target.value)} maxLength={40} autoComplete="off" className="field font-normal" />
               </label>
             )}
-            <label className="font-medium">{c.day}
+            <label className="font-medium sm:col-span-2">{c.day}
               <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="field font-normal" />
-            </label>
-            <label className="font-medium">Урилгын хаяг
-              <input value={slug} onChange={(e) => setSlug(e.target.value)} maxLength={40} placeholder="bat-nomin" autoCapitalize="none" autoComplete="off" spellCheck={false} className="field font-normal placeholder:text-[#77706e]" />
             </label>
           </fieldset>
           {greeting && (
