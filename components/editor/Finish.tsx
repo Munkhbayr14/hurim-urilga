@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api, errorText } from "@/lib/client";
 import { CLOSE_DAYS, closingDate, dotDate } from "@/lib/date";
 import type { InvitationData } from "@/lib/types";
-import type { missingFields } from "@/lib/validate";
+import { MAX_MOVES, type missingFields } from "@/lib/validate";
 
 /** Засварын сүүлийн алхам: хаягаа сонгож, дутууг шалгаад төлнө. Төлмөгц урилга түгжигдэнэ. */
 export function Finish({ paid, price, short, token, siteUrl, data, since, missing, onMissing, twoPhotos, flush, slug, setSlug }: {
@@ -79,7 +79,7 @@ export function Finish({ paid, price, short, token, siteUrl, data, since, missin
         <div className="mb-5 flex gap-3 rounded-xl border border-[#efdfa8] bg-[#fdf7e1] p-4 text-[15px] text-[#66541c]">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 shrink-0" aria-hidden="true"><path d="M10 2.8 18.2 17H1.8Z" /><path d="M10 8v4.2M10 14.6v.1" /></svg>
           <div className="grid gap-2">
-            <p>Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа зураг, үг, огноогоо засах боломжгүй.</p>
+            <p>Урилгаа эхнээс нь дуустал сайтар шалгаарай. {paid ? "Нээсний" : "Төлсний"} дараа нэр, зураг, үгээ засах боломжгүй. Баяр хойшилбол өдөр, цаг, газраа {MAX_MOVES} удаа өөрчилж болно.</p>
             {until && <p>Урилга {data.show.reception && data.reception.date > data.date ? "хүлээн авалт болсноос" : since} хойш {CLOSE_DAYS} хоног буюу <strong className="font-medium whitespace-nowrap">{dotDate(until)}</strong> хүртэл зочдод нээлттэй. Тэр өдөр зураг, дуу, үг, зочдын хариу бүрмөсөн устаж, линк дээр “Баярлалаа” гэсэн талархлын үг гарна.</p>}
           </div>
         </div>

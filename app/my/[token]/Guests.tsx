@@ -8,7 +8,7 @@ import type { Rsvp, Wish } from "@/lib/types";
 
 type Entries = { rsvps: Rsvp[]; wishes: Wish[] };
 
-export function Guests({ token, sides, asking }: { token: string; sides: boolean; /** Урилга дээр “Ирэх эсэх” хэсэг байгаа */ asking: boolean }) {
+export function Guests({ token, sides, asking, movedAt }: { token: string; sides: boolean; /** Урилга дээр “Ирэх эсэх” хэсэг байгаа */ asking: boolean; /** Өдөр, газраа сүүлд өөрчилсөн мөч, ms. Өөрчлөөгүй бол 0. */ movedAt: number }) {
   const [entries, setEntries] = useState<Entries | null>(null);
   const [error, setError] = useState("");
 
@@ -35,6 +35,7 @@ export function Guests({ token, sides, asking }: { token: string; sides: boolean
   const wishes = entries?.wishes ?? [];
   const coming = rsvps.filter((r) => r.attending);
   const away = rsvps.filter((r) => !r.attending);
+  const early = rsvps.filter((r) => r.createdAt < movedAt);
   const people = (list: Rsvp[]) => list.reduce((n, r) => n + r.guests, 0);
   const sideName = (r: Rsvp) => (r.side === "groom" ? "Сүйт залуу" : "Сүйт бүсгүй");
   const sums = [
@@ -72,6 +73,7 @@ export function Guests({ token, sides, asking }: { token: string; sides: boolean
                   </div>
                 ))}
               </dl>
+              {early.length > 0 && <p className="mt-4 rounded-xl bg-[#fdf7e1] px-4 py-3 text-[15px] text-[#66541c]">{early.length} хариу өөрчлөлтөөс өмнө ирсэн. Тэр зочдоос ирж чадах эсэхийг нь дахин асуугаарай. Дахин хариулсан бол хуучин хариуг нь устгавал хүний тоо давхардахгүй.</p>}
               <div className={box}>
                 <table className={table}>
                   <thead>
@@ -91,6 +93,7 @@ export function Guests({ token, sides, asking }: { token: string; sides: boolean
                             <p className="font-medium">{r.name}</p>
                             {sides && <p className="text-[13.5px] text-soft sm:hidden">{sideName(r)}</p>}
                             <p className="text-[12.5px] text-soft min-[360px]:whitespace-nowrap">{timeAgoDate(r.createdAt)}</p>
+                            {r.createdAt < movedAt && <p className="text-[12.5px] text-[#8a6a1c]">Өөрчлөлтөөс өмнө</p>}
                           </td>
                           {sides && <td className="whitespace-nowrap max-sm:hidden">{sideName(r)}</td>}
                           <td><span className={`inline-block rounded-full px-2.5 py-0.5 text-[13.5px] whitespace-nowrap max-[359px]:px-2 ${r.attending ? "bg-[#e6efe1] text-[#48613c]" : "bg-milk text-soft"}`}>{r.attending ? "Ирнэ" : "Ирэхгүй"}</span></td>

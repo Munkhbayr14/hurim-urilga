@@ -49,7 +49,7 @@ export function Start({ token, amount, templateName, missing, url, phone }: { to
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-blush p-4">
           <input type="checkbox" required className="mt-1 size-5 shrink-0 accent-dark" />
-          <span>Урилгаа эхнээс нь дуустал шалгасан. Төлсний дараа засах боломжгүйг ойлголоо.</span>
+          <span>Урилгаа эхнээс нь дуустал шалгасан. Төлсний дараа нэр, зураг, үгээ засах боломжгүйг ойлголоо.</span>
         </label>
         <button className="btn min-h-[54px]" disabled={busy || loading}>{busy || loading ? "Нэхэмжлэх үүсгэж байна" : `${amount} төлөх`}</button>
         <p role="alert" className="text-danger empty:hidden">{error}</p>

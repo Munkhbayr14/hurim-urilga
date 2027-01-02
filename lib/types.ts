@@ -20,6 +20,8 @@ type Moment = { date: string; title: string; text: string; photo: string };
 type Reception = { date: string; time: string; venue: string; address: string; text: string; /** Замын бүдүүвч зураг */ photo: string };
 type ExtraLink = { title: string; text: string; label: string; url: string };
 type Direction = { title: string; text: string };
+/** Төлсний дараа өдөр, цаг, газраа өөрчилсөн тэмдэглэл (lib/move.ts). */
+export type Moved = { /** Хэдэн удаа */ times: number; /** Сүүлд хэзээ, ms */ at: number; day: boolean; hour: boolean; place: boolean; /** Хүлээн авалт */ party: boolean };
 
 /** Урилга дээр гарах дарааллаараа. */
 export const SECTIONS = [
@@ -110,6 +112,8 @@ export type InvitationData = {
   endingPhoto: string;
   endingText: string;
   show: Record<SectionId, boolean>;
+  /** Нээгдсэнээс хойш өөрчлөгдөөгүй бол байхгүй */
+  moved?: Moved;
 };
 
 /** Урилга эхлүүлэхэд бичсэн мэдээлэл. Бүгд хоосон байж болно. */

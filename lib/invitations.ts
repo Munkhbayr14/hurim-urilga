@@ -11,7 +11,7 @@ export type Invitation = {
   slug: string;
   templateId: TemplateId;
   data: InvitationData;
-  /** Зочдод нээлттэй. Нээгдсэн урилга засагдахгүй. */
+  /** Зочдод нээлттэй. Нээгдсэн урилгын зөвхөн өдөр, цаг, газар өөрчлөгдөнө (lib/move.ts). */
   published: boolean;
   /** Хадгалах бүрд өөрчлөгдөнө. Хуучин хувилбар шинийг дарахаас сэргийлнэ. */
   version: number;
@@ -71,6 +71,15 @@ export async function saveInvitation(id: string, templateId: TemplateId, data: I
   return res.meta.changes === 1;
 }
 
+/** Нээгдсэн урилгын өдөр, цаг, газар. false = энэ хооронд өөр газраас өөрчилсөн. */
+export async function saveMove(id: string, data: InvitationData, from: number): Promise<boolean> {
+  const { DB } = await getEnv();
+  const res = await DB.prepare("UPDATE invitations SET data = ?1, updated_at = ?2 WHERE id = ?3 AND published = 1 AND updated_at = ?4")
+    .bind(JSON.stringify(data), Math.max(Date.now(), from + 1), id, from)
+    .run();
+  return res.meta.changes === 1;
+}
+
 /** Жижиг хувь үүсдэг болохоос өмнө орсон зурагт бүтнийг нь өгнө. */
 export async function readPhoto(key: string, options?: R2GetOptions): Promise<R2ObjectBody | null> {
   const { PHOTOS } = await getEnv();
@@ -89,7 +98,7 @@ export async function dropSongs(id: string, keep: string) {
   if (unused.length) await PHOTOS.delete(unused);
 }
 
-/** Зочдод нээнэ. Үүнээс хойш урилга түгжигдэж, засагдахгүй. */
+/** Зочдод нээнэ. Үүнээс хойш урилга түгжигдэнэ: зөвхөн өдөр, цаг, газар өөрчлөгдөж болно (saveMove). */
 export async function publish(id: string) {
   const { DB } = await getEnv();
   await DB.prepare("UPDATE invitations SET published = 1 WHERE id = ?").bind(id).run();

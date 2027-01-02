@@ -10,6 +10,9 @@ import { EFFECTS, MUSIC, SECTIONS, type Effect, type InvitationData, type MusicI
 
 type Obj = Record<string, unknown>;
 
+/** Төлсний дараа өдөр, цаг, газраа хэдэн удаа өөрчилж болох вэ. */
+export const MAX_MOVES = 2;
+
 const obj = (v: unknown): Obj =>
   v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Obj) : {};
 
@@ -107,6 +110,7 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
   const show = obj(d.show);
   const inside = obj(d.inside);
   const song = songPath(d.song, invitationId);
+  const moved = obj(d.moved);
   return {
     groom: person(d.groom),
     bride: person(d.bride),
@@ -190,6 +194,9 @@ export function sanitizeInvitation(input: unknown, invitationId: string): Invita
       SectionId,
       boolean
     >,
+    ...(Number.isSafeInteger(moved.times) && Number(moved.times) > 0 && Number.isSafeInteger(moved.at) && {
+      moved: { times: Number(moved.times), at: Number(moved.at), day: moved.day === true, hour: moved.hour === true, place: moved.place === true, party: moved.party === true },
+    }),
   };
 }
 

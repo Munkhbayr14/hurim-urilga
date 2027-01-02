@@ -141,7 +141,7 @@ export function Pay({ token, code, phone, amount, templateName, qrText, bankLink
 
       <div className="mt-8 border-t border-line pt-5">
         <Keys token={token} code={code} phone={phone} />
-        <p className="mt-3 text-soft">Төлсний дараа урилгаа засах боломжгүй.</p>
+        <p className="mt-3 text-soft">Төлсний дараа нэр, зураг, үгээ засах боломжгүй. Баяр хойшилбол өдөр, газраа өөрчилж болно.</p>
       </div>
     </>
   );

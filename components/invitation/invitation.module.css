@@ -146,6 +146,9 @@
 .pre { white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; }
 
 /* Урилгын үг */
+/* Төлсний дараа өдөр, газар өөрчлөгдсөнийг зочдод хэлэх мэдэгдэл */
+.moved { margin: 36px 24px 0; padding: 22px 20px; border: 1px solid var(--t57); border-radius: 16px; background: var(--t8); text-align: center; line-height: 1.7; text-wrap: balance; }
+.root .moved.moved h2 { margin-bottom: 6px; font-weight: 500; font-size: 16px; letter-spacing: 0; margin-right: 0; color: var(--deep); }
 .greeting { padding: 56px 0 0; text-align: center; }
 .mark { display: block; width: 140px; margin: 0 auto 44px; color: var(--main); overflow: visible; }
 .root .greeting h2 { font-style: var(--slant); margin-bottom: 28px; padding: 0 32px; font-family: var(--head); font-size-adjust: var(--head-fit); font-size: 17px; font-weight: 340; }

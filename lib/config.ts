@@ -4,10 +4,10 @@ export const SITE_NAME = "Онлайн Урилга";
 /** Сайтын хуудсуудыг чатаар илгээхэд гарах зургийн хаяг. wrangler.jsonc-ийн SITE_URL-тэй ижил байна. */
 export const SITE_ORIGIN = "https://hurim.cople.app";
 
-/** Нэг урилгын үнэ, төгрөгөөр. */
-export const PRICE_MNT = 39_000;
-/** Онцгой загвартай урилгын үнэ. Аль загвар онцгой болохыг lib/templates.ts-д special гэж тэмдэглэнэ. */
-export const SPECIAL_PRICE_MNT = 49_000;
+/** Нэг урилгын үнэ, төгрөгөөр. ТҮР 100₮: жинхэнэ төлбөр шалгаж байна. Дараа нь 39_000 болгоно. */
+export const PRICE_MNT = 100;
+/** Онцгой загвартай урилгын үнэ. Аль загвар онцгой болохыг lib/templates.ts-д special гэж тэмдэглэнэ. ТҮР 100₮: дараа нь 49_000 болгоно. */
+export const SPECIAL_PRICE_MNT = 100;
 
 /** Хоосон бол сайт дээр харагдахгүй. */
 export const SUPPORT = {

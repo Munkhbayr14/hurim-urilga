@@ -14,6 +14,7 @@ import { linkIn, mapEmbed, mapLink, placeOf } from "../lib/map.ts";
 import { byteRange, isMp3, musicSrc } from "../lib/music.ts";
 import { jpegSize, smallPhoto, withoutDetails } from "../lib/photo.ts";
 import { shareCard } from "../lib/share.ts";
+import { PRICE_MNT, SPECIAL_PRICE_MNT } from "../lib/config.ts";
 import { toLatin } from "../lib/latin.ts";
 import { orderCode, secretToken } from "../lib/ids.ts";
 import {
@@ -196,8 +197,8 @@ test("товч загвар хэсгүүдийг нууж эхэлнэ, зочд
 });
 
 test("онцгой загвар л өөр үнэтэй", () => {
-  assert.equal(priceOf("yargui"), 49_000);
-  for (const x of TEMPLATE_LIST) if (!x.special) assert.equal(priceOf(x.id), 39_000, x.id);
+  assert.equal(priceOf("yargui"), SPECIAL_PRICE_MNT);
+  for (const x of TEMPLATE_LIST) if (!x.special) assert.equal(priceOf(x.id), PRICE_MNT, x.id);
 });
 
 test("бөглөөгүй хэсэг", () => {

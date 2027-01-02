@@ -8,6 +8,7 @@ import type { Drawing } from "@/lib/handwriting";
 import { insideOf, type FamilyId } from "@/lib/inside";
 import { introStyleOf } from "@/lib/intro";
 import { mapEmbed, mapLink } from "@/lib/map";
+import { moveNotice } from "@/lib/move";
 import { musicSrc } from "@/lib/music";
 import { smallPhoto } from "@/lib/photo";
 import { blankSections, sectionTitles } from "@/lib/sections";
@@ -185,6 +186,7 @@ export function Invitation({
   const parents = d.show.parents;
   const party = d.reception;
   const partyWhen = [party.date && longDate(party.date), party.time].filter(Boolean).join(", ");
+  const notice = d.moved && moveNotice(d, d.moved, c);
   const links = d.links.filter((x) => x.url && (x.title.trim() || x.label.trim()));
 
   return (
@@ -199,6 +201,13 @@ export function Invitation({
         {!t.airy && <Falling effect={d.effect} />}
         {!still && opening && <Opening drawing={opening} gate={!!music} stay={OWN.includes(t.layout) ? null : FULL.includes(t.layout)} />}
       </div>
+
+      {notice && (
+        <section className={s.moved} aria-labelledby="moved-h">
+          <h2 id="moved-h">{notice.title}</h2>
+          {notice.lines.map((line) => <p key={line}>{line}</p>)}
+        </section>
+      )}
 
       {empty("greeting")}
       {has("greeting") && (
